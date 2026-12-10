@@ -1,0 +1,45 @@
+{
+  "provenance": "synthetic",
+  "condition": "C4",
+  "observations": [
+    {
+      "ssid": "CORNSWEET-DEMO",
+      "bssid": "02:00:00:00:00:01",
+      "security": "open",
+      "pmf": "disabled",
+      "channel": 36,
+      "protocol": "HT,VHT,HE",
+      "beacon_interval": 100,
+      "timestamp": 1760000240,
+      "packet": 1,
+      "sensor": "synthetic",
+      "quality": "adequate"
+    },
+    {
+      "ssid": "CORNSWEET-DEMO",
+      "bssid": "02:00:00:00:00:01",
+      "security": "open",
+      "pmf": "disabled",
+      "channel": 36,
+      "protocol": "HT,VHT,HE",
+      "beacon_interval": 100,
+      "timestamp": 1760000241,
+      "packet": 2,
+      "sensor": "synthetic",
+      "quality": "adequate"
+    },
+    {
+      "ssid": "CORNSWEET-DEMO",
+      "bssid": "02:00:00:00:00:01",
+      "security": "open",
+      "pmf": "disabled",
+      "channel": 36,
+      "protocol": "HT,VHT,HE",
+      "beacon_interval": 100,
+      "timestamp": 1760000242,
+      "packet": 3,
+      "sensor": "synthetic",
+      "quality": "adequate"
+    }
+  ]
+}

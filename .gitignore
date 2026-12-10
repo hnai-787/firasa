@@ -1,0 +1,8 @@
+__pycache__/
+.pytest_cache/
+.venv/
+*.egg-info/
+workspace/
+*.sqlite3*
+*.pcap
+*.pcapng

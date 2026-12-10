@@ -1,0 +1,22 @@
+services:
+  cornsweet:
+    build:
+      context: .
+      target: release
+    image: cornsweet:0.1.0-docker
+    init: true
+    ports:
+      - "127.0.0.1:8765:8765"
+    volumes:
+      - workspace:/data
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=64m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: "no"
+    stop_grace_period: 15s
+volumes:
+  workspace:

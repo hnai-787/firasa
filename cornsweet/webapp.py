@@ -1,0 +1,78 @@
+"""Loopback-only operator UI. Do not expose to a network."""
+import secrets, json, sqlite3
+from importlib.resources import files
+from fastapi import FastAPI, Request, HTTPException
+from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse
+from starlette.concurrency import run_in_threadpool
+from .capture import MAX_BYTES,InputError,load_bytes
+from .core import Store,export_csv
+
+MAX_JSON=64*1024
+
+def create_app(store:Store):
+    app=FastAPI(title='CORNSWEET',docs_url=None,redoc_url=None,openapi_url=None);token=secrets.token_urlsafe(32)
+    @app.middleware('http')
+    async def local_only(request,call_next):
+        host=request.url.hostname
+        if host not in ('127.0.0.1','localhost','::1','testserver'):
+            return JSONResponse({'detail':'Loopback only'},status_code=403)
+        if request.method not in ('GET','HEAD'):
+            origin=request.headers.get('origin')
+            if (origin and origin!=str(request.base_url).rstrip('/')) or not secrets.compare_digest(request.headers.get('x-cornsweet-token',''),token):
+                return JSONResponse({'detail':'Invalid local request token or origin'},status_code=403)
+        response=await call_next(request)
+        response.headers['X-Content-Type-Options']='nosniff';response.headers['X-Frame-Options']='DENY';response.headers['Cache-Control']='no-store';response.headers['Referrer-Policy']='no-referrer';response.headers['Content-Security-Policy']="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
+        return response
+    @app.exception_handler(InputError)
+    async def invalid(request,exc):return JSONResponse({'detail':str(exc)},status_code=400)
+    @app.exception_handler(ValueError)
+    async def invalid_value(request,exc):return JSONResponse({'detail':'Invalid input'},status_code=400)
+    async def bounded(request,limit):
+        parts=bytearray()
+        async for chunk in request.stream():
+            if len(parts)+len(chunk)>limit:raise HTTPException(413,'Input too large')
+            parts.extend(chunk)
+        return bytes(parts)
+    async def body(request):
+        try:v=json.loads(await bounded(request,MAX_JSON))
+        except (ValueError,UnicodeError,RecursionError):raise HTTPException(400,'Invalid JSON')
+        if not isinstance(v,dict):raise HTTPException(400,'Expected object')
+        return v
+    @app.get('/',response_class=HTMLResponse)
+    def home():return files('cornsweet').joinpath('ui.html').read_text().replace('__LOCAL_TOKEN__',token)
+    @app.get('/healthz')
+    def health():
+        try:
+            with store.db() as c:c.execute('SELECT id FROM runs LIMIT 1').fetchone()
+        except (sqlite3.Error,OSError):
+            return JSONResponse({'status':'unavailable'},status_code=503)
+        return {'status':'ok'}
+    @app.get('/api/runs')
+    def runs():return store.runs()
+    @app.get('/api/runs/{rid}')
+    def run(rid:int):
+        r=store.run(rid);return {k:r[k] for k in ('id','name','provenance','created','output','output_hash')}
+    @app.get('/api/runs/{rid}/replay')
+    def replay(rid:int):return store.replay(rid)
+    @app.get('/api/runs/{rid}/export/{fmt}')
+    def export(rid:int,fmt:str):
+        r=store.run(rid);h={'Content-Disposition':f'attachment; filename="cornsweet-run-{rid}.{fmt}"'}
+        if fmt=='csv':return PlainTextResponse(export_csv(r),media_type='text/csv',headers=h)
+        if fmt=='json':return JSONResponse({'run_id':rid,'snapshot':r['snapshot'],'output':r['output'],'output_hash':r['output_hash']},headers=h)
+        raise HTTPException(404,'Unknown export format')
+    @app.get('/api/inventory')
+    def inventory():return store.inventory()
+    @app.get('/api/candidates')
+    def candidates():return store.candidates()
+    @app.post('/api/groups')
+    async def group(request:Request):return {'group_version':await run_in_threadpool(store.add_group,await body(request))}
+    @app.post('/api/profiles')
+    async def profile(request:Request):return {'profile_version':await run_in_threadpool(store.add_profile,await body(request))}
+    @app.post('/api/candidates/{cid}/review')
+    async def review(cid:int,request:Request):return {'approved_profile_id':await run_in_threadpool(store.review,cid,await body(request))}
+    @app.post('/api/import')
+    async def ingest(request:Request,name:str,provenance:str='recorded'):
+        data=await bounded(request,MAX_BYTES)
+        cap=await run_in_threadpool(load_bytes,data,name,provenance)
+        return {'run_id':await run_in_threadpool(store.analyze,cap)}
+    return app

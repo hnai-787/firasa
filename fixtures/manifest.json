@@ -1,0 +1,68 @@
+{
+  "notice": "Synthetic software fixtures only. No empirical exposure hours.",
+  "sessions": [
+    {
+      "id": "C0",
+      "file": "C0.json",
+      "condition": "C0",
+      "partition": "test",
+      "provenance": "synthetic",
+      "label": "benign",
+      "authorized_ap_hours": 0
+    },
+    {
+      "id": "C1",
+      "file": "C1.json",
+      "condition": "C1",
+      "partition": "test",
+      "provenance": "synthetic",
+      "label": "benign",
+      "authorized_ap_hours": 0
+    },
+    {
+      "id": "C2",
+      "file": "C2.json",
+      "condition": "C2",
+      "partition": "test",
+      "provenance": "synthetic",
+      "label": "suspicious",
+      "authorized_ap_hours": 0
+    },
+    {
+      "id": "C3",
+      "file": "C3.json",
+      "condition": "C3",
+      "partition": "test",
+      "provenance": "synthetic",
+      "label": "suspicious",
+      "authorized_ap_hours": 0
+    },
+    {
+      "id": "C4",
+      "file": "C4.json",
+      "condition": "C4",
+      "partition": "test",
+      "provenance": "synthetic",
+      "label": "suspicious",
+      "authorized_ap_hours": 0
+    },
+    {
+      "id": "C5",
+      "file": "C5.json",
+      "condition": "C5",
+      "partition": "test",
+      "provenance": "synthetic",
+      "label": "suspicious",
+      "authorized_ap_hours": 0
+    },
+    {
+      "id": "C6",
+      "file": "C6.json",
+      "condition": "C6",
+      "partition": "test",
+      "provenance": "synthetic",
+      "label": "benign",
+      "authorized_ap_hours": 0
+    }
+  ]
+}

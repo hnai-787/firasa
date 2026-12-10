@@ -1,0 +1,210 @@
+"""Versioned trust and reproducible assessments, independent of the interface."""
+import csv, hashlib, io, json, sqlite3, time
+from contextlib import contextmanager
+from pathlib import Path
+from .capture import InputError, mac, ssid, number
+from . import __version__
+
+POLICY = {'version':'1','window_seconds':30,'minimum_observations':2}
+FIELDS=('security','pmf','protocol','channel','beacon_interval')
+
+def canonical(v): return json.dumps(v,sort_keys=True,separators=(',',':'),ensure_ascii=True,allow_nan=False)
+def digest(v): return hashlib.sha256(canonical(v).encode()).hexdigest()
+def now(): return time.time()
+def text(v,label,maxlen=256):
+    if not isinstance(v,str) or not v.strip() or len(v)>maxlen or any(ord(c)<32 for c in v): raise InputError('Invalid '+label)
+    return v.strip()
+
+def validate_profile(p):
+    if not isinstance(p,dict): raise InputError('Expected profile object')
+    out={'ssid':ssid(p.get('ssid')),'bssid':mac(p.get('bssid')),'operator':text(p.get('operator'),'operator'),'source':text(p.get('source'),'independent source',512),'effective_at':float(number(p.get('effective_at'),0,4102444800,'effective_at'))}
+    for k in FIELDS:
+        v=p.get(k)
+        if k in ('channel','beacon_interval') and v is not None:
+            number(v,1,233 if k=='channel' else 65535,k)
+            if int(v)!=v: raise InputError('Invalid '+k)
+            v=int(v)
+        elif v is not None: v=text(v,k,512)
+        out[k]=v
+    if not out['security'] or out['security']=='legacy-or-unknown': raise InputError('A known approved security policy is required')
+    if out['pmf'] not in (None,'disabled','capable','required'): raise InputError('Invalid approved PMF')
+    return out
+
+class Store:
+    def __init__(self,path):
+        self.path=Path(path); self.path.parent.mkdir(parents=True,exist_ok=True)
+        with self.db() as c:
+            c.executescript('''
+            CREATE TABLE IF NOT EXISTS groups(id INTEGER PRIMARY KEY, ssid TEXT NOT NULL, complete INTEGER NOT NULL CHECK(complete IN (0,1)), operator TEXT NOT NULL, source TEXT NOT NULL, recorded REAL NOT NULL, effective REAL NOT NULL);
+            CREATE TABLE IF NOT EXISTS profiles(id INTEGER PRIMARY KEY, ssid TEXT NOT NULL, bssid TEXT NOT NULL, recorded REAL NOT NULL, effective REAL NOT NULL, data TEXT NOT NULL);
+            CREATE INDEX IF NOT EXISTS profile_lookup ON profiles(ssid,bssid,effective,recorded);
+            CREATE TABLE IF NOT EXISTS runs(id INTEGER PRIMARY KEY, sha TEXT NOT NULL, name TEXT NOT NULL, provenance TEXT NOT NULL, created REAL NOT NULL, input TEXT NOT NULL, snapshot TEXT NOT NULL, output TEXT NOT NULL, output_hash TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS candidates(id INTEGER PRIMARY KEY, run_id INTEGER NOT NULL REFERENCES runs(id), event_key TEXT NOT NULL, profile_id INTEGER NOT NULL REFERENCES profiles(id), data TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','approved','rejected')), UNIQUE(run_id,event_key));
+            CREATE TABLE IF NOT EXISTS reviews(id INTEGER PRIMARY KEY, candidate_id INTEGER UNIQUE NOT NULL REFERENCES candidates(id), decision TEXT NOT NULL, operator TEXT NOT NULL, source TEXT NOT NULL, recorded REAL NOT NULL, profile_id INTEGER REFERENCES profiles(id));
+            CREATE TABLE IF NOT EXISTS imports(id INTEGER PRIMARY KEY, sha TEXT NOT NULL UNIQUE, run_id INTEGER NOT NULL REFERENCES runs(id));
+            CREATE TRIGGER IF NOT EXISTS profiles_no_update BEFORE UPDATE ON profiles BEGIN SELECT RAISE(ABORT,'version records are append-only'); END;
+            CREATE TRIGGER IF NOT EXISTS profiles_no_delete BEFORE DELETE ON profiles BEGIN SELECT RAISE(ABORT,'version records are append-only'); END;
+            CREATE TRIGGER IF NOT EXISTS groups_no_update BEFORE UPDATE ON groups BEGIN SELECT RAISE(ABORT,'group records are append-only'); END;
+            CREATE TRIGGER IF NOT EXISTS groups_no_delete BEFORE DELETE ON groups BEGIN SELECT RAISE(ABORT,'group records are append-only'); END;
+            CREATE TRIGGER IF NOT EXISTS runs_no_update BEFORE UPDATE ON runs BEGIN SELECT RAISE(ABORT,'run records are append-only'); END;
+            CREATE TRIGGER IF NOT EXISTS runs_no_delete BEFORE DELETE ON runs BEGIN SELECT RAISE(ABORT,'run records are append-only'); END;
+            CREATE TRIGGER IF NOT EXISTS reviews_no_update BEFORE UPDATE ON reviews BEGIN SELECT RAISE(ABORT,'review records are append-only'); END;
+            CREATE TRIGGER IF NOT EXISTS reviews_no_delete BEFORE DELETE ON reviews BEGIN SELECT RAISE(ABORT,'review records are append-only'); END;
+            ''')
+    @contextmanager
+    def db(self):
+        c=sqlite3.connect(self.path,timeout=10);c.row_factory=sqlite3.Row
+        try:
+            c.execute('PRAGMA foreign_keys=ON');c.execute('PRAGMA journal_mode=WAL');c.execute('PRAGMA busy_timeout=10000')
+            yield c;c.commit()
+        except BaseException: c.rollback();raise
+        finally:c.close()
+    def add_group(self,p):
+        name=ssid(p.get('ssid')); complete=p.get('complete',False)
+        if type(complete) is not bool: raise InputError('complete must be boolean')
+        op=text(p.get('operator'),'operator'); source=text(p.get('source'),'source',512); effective=number(p.get('effective_at'),0,4102444800,'effective_at')
+        with self.db() as c:
+            return c.execute('INSERT INTO groups(ssid,complete,operator,source,recorded,effective) VALUES(?,?,?,?,?,?)',(name,int(complete),op,source,now(),effective)).lastrowid
+    @staticmethod
+    def _insert_profile(c,p,recorded):
+        if not c.execute('SELECT 1 FROM groups WHERE ssid=? AND effective<=?',(p['ssid'],p['effective_at'])).fetchone(): raise InputError('Register network group first')
+        return c.execute('INSERT INTO profiles(ssid,bssid,recorded,effective,data) VALUES(?,?,?,?,?)',(p['ssid'],p['bssid'],recorded,p['effective_at'],canonical(p))).lastrowid
+    def add_profile(self,p):
+        p=validate_profile(p)
+        with self.db() as c: return self._insert_profile(c,p,now())
+    @staticmethod
+    def snapshot(c,asof):
+        groups=[dict(r) for r in c.execute('SELECT * FROM groups WHERE recorded<=? ORDER BY id',(asof,))]
+        profiles=[dict(id=r['id'],recorded=r['recorded'],**json.loads(r['data'])) for r in c.execute('SELECT * FROM profiles WHERE recorded<=? ORDER BY id',(asof,))]
+        return {'as_of':asof,'groups':groups,'profiles':profiles,'policy':dict(POLICY),'engine_version':__version__}
+    def inventory(self):
+        with self.db() as c:return self.snapshot(c,now())
+    def analyze(self,cap,asof=None,dedupe=False):
+        t=now(); asof=t if asof is None else number(asof,0,t,'as_of')
+        with self.db() as c:
+            c.execute('BEGIN IMMEDIATE')
+            if dedupe:
+                prev=c.execute('SELECT run_id FROM imports WHERE sha=?',(cap['sha256'],)).fetchone()
+                if prev:return prev[0]
+            snap=self.snapshot(c,asof); output=assess(cap,snap)
+            run=c.execute('INSERT INTO runs(sha,name,provenance,created,input,snapshot,output,output_hash) VALUES(?,?,?,?,?,?,?,?)',(cap['sha256'],cap['name'],cap['provenance'],t,canonical(cap),canonical(snap),canonical(output),digest(output))).lastrowid
+            # Synthetic data is never allowed to feed operational approval workflow.
+            if cap['provenance']!='synthetic':
+                for event in output['events']:
+                    if event['candidate'] and event['profile_id']:
+                        c.execute('INSERT INTO candidates(run_id,event_key,profile_id,data) VALUES(?,?,?,?)',(run,event['key'],event['profile_id'],canonical(event)))
+            if dedupe:c.execute('INSERT INTO imports(sha,run_id) VALUES(?,?)',(cap['sha256'],run))
+            return run
+    def runs(self):
+        with self.db() as c:return [dict(r) for r in c.execute('SELECT id,sha,name,provenance,created,output_hash FROM runs ORDER BY id DESC LIMIT 200')]
+    def run(self,rid):
+        with self.db() as c:r=c.execute('SELECT * FROM runs WHERE id=?',(rid,)).fetchone()
+        if r is None: raise InputError('Run not found')
+        out=dict(r)
+        for k in ('input','snapshot','output'):out[k]=json.loads(out[k])
+        return out
+    def replay(self,rid):
+        r=self.run(rid); out=assess(r['input'],r['snapshot']); actual=digest(out)
+        return {'run_id':rid,'match':actual==r['output_hash'] and actual==digest(r['output']),'expected':r['output_hash'],'actual':actual}
+    def candidates(self):
+        with self.db() as c:
+            rows=[dict(r) for r in c.execute('SELECT c.*,r.operator AS reviewer,r.source AS review_source,r.profile_id AS approved_profile_id FROM candidates c LEFT JOIN reviews r ON r.candidate_id=c.id ORDER BY c.id DESC LIMIT 200')]
+        for r in rows:r['data']=json.loads(r['data'])
+        return rows
+    def review(self,cid,request):
+        op=text(request.get('operator'),'operator'); source=text(request.get('source'),'independent review record',512); decision=request.get('decision')
+        if decision not in ('approved','rejected'):raise InputError('Invalid review decision')
+        with self.db() as c:
+            c.execute('BEGIN IMMEDIATE'); r=c.execute('SELECT * FROM candidates WHERE id=?',(cid,)).fetchone()
+            if not r or r['status']!='pending':raise InputError('Candidate not pending')
+            pid=None;t=now()
+            if decision=='approved':
+                raw=request.get('profile',{})
+                if not isinstance(raw,dict):raise InputError('Expected full approved profile object')
+                p=validate_profile({**raw,'operator':op,'source':source})
+                event=json.loads(r['data']); old=c.execute('SELECT * FROM profiles WHERE id=?',(r['profile_id'],)).fetchone()
+                if p['ssid']!=old['ssid'] or p['bssid']!=old['bssid']:raise InputError('Approval must refer to the same identity')
+                latest=c.execute('SELECT id FROM profiles WHERE ssid=? AND bssid=? AND effective<=? ORDER BY effective DESC, recorded DESC,id DESC LIMIT 1',(p['ssid'],p['bssid'],p['effective_at'])).fetchone()
+                if not latest or latest[0]!=old['id']:raise InputError('Stale candidate; reassess using the latest applicable profile')
+                if p['effective_at']<old['effective']:raise InputError('Effective date precedes prior version')
+                if not any(p[k]!=json.loads(old['data'])[k] for k in FIELDS):raise InputError('No approved configuration change')
+                # An independent operator supplies the full profile; no automatic promotion.
+                pid=self._insert_profile(c,p,t)
+            c.execute('UPDATE candidates SET status=? WHERE id=?',(decision,cid));c.execute('INSERT INTO reviews(candidate_id,decision,operator,source,recorded,profile_id) VALUES(?,?,?,?,?,?)',(cid,decision,op,source,t,pid))
+            return pid
+
+def applicable(rows,t,keys):
+    return max((r for r in rows if all(r.get(k)==v for k,v in keys.items()) and r.get('effective_at',r.get('effective',0))<=t),key=lambda r:(r.get('effective_at',r.get('effective',0)),r['recorded'],r['id']),default=None)
+
+def assess(cap,snapshot):
+    policy=snapshot['policy']
+    if policy!=POLICY or snapshot['engine_version']!=__version__: raise InputError('Unsupported historical engine/policy version')
+    buckets={}; ignored=0
+    for o in cap['observations']:
+        # Hidden or invalid SSID may be linked to one known claimed BSSID, but not treated as a match.
+        name=o['ssid']; t=o['timestamp']
+        if not name:
+            names={p['ssid'] for p in snapshot['profiles'] if p['bssid']==o['bssid'] and p['effective_at']<=t}
+            if len(names)==1:name=next(iter(names))
+        group=applicable(snapshot['groups'],t,{'ssid':name})
+        if not group:ignored+=1;continue
+        profile=applicable(snapshot['profiles'],t,{'ssid':name,'bssid':o['bssid']})
+        key=(name,o['bssid'],int(t//policy['window_seconds']),group['id'],profile['id'] if profile else 0)
+        if key not in buckets:buckets[key]=(group,profile,[])
+        buckets[key][2].append(o)
+    events=[]
+    for key,(group,p,obs) in sorted(buckets.items()):
+        name,bssid,window,gid,pid=key; reasons=[]; conflicts={}; matches={}; missing=set(); variations={}; candidate=False
+        def reason(code,field,expected,values,rows):
+            reasons.append({'code':code,'field':field,'expected':expected,'observed':values,'evidence':[{'packet':o['packet'],'sensor':o['sensor'],'timestamp':o['timestamp']} for o in rows[:20]],'evidence_count':len(rows)})
+        adequate=[o for o in obs if o['quality']=='adequate' and o['ssid']==name]
+        if not p:
+            reason('UNREGISTERED_IDENTITY','bssid',None,[bssid],obs)
+            # A complete inventory plus repeated valid positive observations is a policy conflict, not physical proof.
+            verdict='suspicious' if group['complete'] and len(adequate)>=policy['minimum_observations'] else 'inconclusive'
+            auth='unregistered'; consistency='undetermined'
+        else:
+            auth='approved-claim'
+            for f in FIELDS:
+                exp=p[f]
+                if exp is None:continue
+                good=[o for o in adequate if o[f] is not None and (f!='security' or o[f]!='legacy-or-unknown')]
+                bad=[o for o in good if o[f]!=exp]; ok=[o for o in good if o[f]==exp]
+                if len(good)<len(obs):missing.add(f)
+                if ok:matches[f]=len(ok)
+                if bad:
+                    vals=sorted({o[f] for o in bad}); conflicts[f]=len(bad)
+                    reason('PROFILE_DIFFERENCE',f,exp,vals,bad)
+                    if ok or len(vals)>1:variations[f]=True;reason('CONFLICTING_OBSERVATIONS',f,exp,sorted({o[f] for o in good}),good)
+            strong=any(conflicts.get(f,0)>=policy['minimum_observations'] for f in ('security','pmf'))
+            # Repeated policy conflicts are meaningful even when overall channel coverage is unknown.
+            candidate=bool(conflicts)
+            consistency='conflicting' if conflicts else 'undetermined' if missing or len(adequate)<policy['minimum_observations'] else 'matching'
+            verdict='suspicious' if strong else 'inconclusive' if consistency!='matching' else 'consistent'
+            if not conflicts and verdict=='consistent':reason('PROFILE_MATCH','profile',p['id'],['observed fields match'],adequate)
+            if missing:reason('MISSING_FIELDS','quality',None,sorted(missing),obs)
+        if len(adequate)<policy['minimum_observations']:reason('LIMITED_OBSERVATIONS','quality',policy['minimum_observations'],[len(adequate)],obs)
+        if not reasons:reason('REVIEW_REQUIRED','quality',None,[],obs)
+        start=window*policy['window_seconds']; end=(window+1)*policy['window_seconds']
+        sensor_channels={(o['sensor'],o['channel']) for o in obs if o['channel'] is not None}
+        intervals=[i for i in cap['stats'].get('coverage_intervals',[]) if (i['sensor'],i['channel']) in sensor_channels and i['start']<end and i['end']>start]
+        coverage='declared-gap' if any(i['status']=='gap' for i in intervals) else 'declared-window' if sensor_channels and all(any(i['status']=='observed' and (i['sensor'],i['channel'])==k and i['start']<=start and i['end']>=end for i in intervals) for k in sensor_channels) else 'declared-partial' if intervals else 'unknown'
+        events.append({'key':digest(key)[:24],'ssid':name,'bssid':bssid,'window_start':window*policy['window_seconds'],'window_end':(window+1)*policy['window_seconds'],'group_id':gid,'profile_id':pid or None,'authorization':auth,'consistency':consistency,'observability':'partial' if len(adequate)<len(obs) or missing or len(adequate)<policy['minimum_observations'] else 'observed-fields-only','coverage':coverage,'coverage_evidence':intervals,'verdict':verdict,'candidate':candidate,'observations':len(obs),'reasons':reasons,'capture_sha256':cap['sha256'],'note':'Profile consistency is not transmitter authentication. No absence or wired-connection inference.'})
+    counts={k:sum(e['verdict']==k for e in events) for k in ('consistent','suspicious','inconclusive')}
+    inventory={}
+    for o in cap['observations']:
+        k=(o['ssid'] or '',o['bssid']);entry=inventory.setdefault(k,{'ssid':o['ssid'],'bssid':o['bssid'],'first_seen':o['timestamp'],'last_seen':o['timestamp'],'count':0,'channels':set(),'security':set()})
+        entry['first_seen']=min(entry['first_seen'],o['timestamp']);entry['last_seen']=max(entry['last_seen'],o['timestamp']);entry['count']+=1
+        if o['channel'] is not None:entry['channels'].add(o['channel'])
+        if o['security'] is not None:entry['security'].add(o['security'])
+    observed=[{**v,'channels':sorted(v['channels']),'security':sorted(v['security'])} for k,v in sorted(inventory.items())]
+    return {'engine_version':__version__,'policy':policy,'snapshot_hash':digest(snapshot),'capture_sha256':cap['sha256'],'provenance':cap['provenance'],'stats':cap['stats'],'outside_scope_observations':ignored,'counts':counts,'observed_aps':observed,'events':events}
+
+def export_csv(run):
+    def safe(v):
+        s='' if v is None else str(v)
+        return "'"+s if s.lstrip().startswith(('=','+','-','@')) or s.startswith(('\t','\r','\n')) else s
+    buf=io.StringIO();w=csv.writer(buf);cols=['key','ssid','bssid','verdict','authorization','consistency','observability','coverage','profile_id','window_start','capture_sha256','observations','reasons','provenance','engine_version','snapshot_hash'];w.writerow(cols)
+    for e in run['output']['events']:
+        row={**e,'reasons':canonical(e['reasons']),'provenance':run['provenance'],'engine_version':run['output']['engine_version'],'snapshot_hash':run['output']['snapshot_hash']};w.writerow([safe(row.get(k)) for k in cols])
+    return buf.getvalue()

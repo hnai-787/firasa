@@ -1,0 +1,201 @@
+{
+  "run_id": 5,
+  "snapshot": {
+    "as_of": 1796850717.225689,
+    "engine_version": "0.1.0",
+    "groups": [
+      {
+        "complete": 1,
+        "effective": 1759999000.0,
+        "id": 1,
+        "operator": "Demo fixture",
+        "recorded": 1796850717.202466,
+        "source": "Synthetic inventory \u2014 not empirical",
+        "ssid": "CORNSWEET-DEMO"
+      }
+    ],
+    "policy": {
+      "minimum_observations": 2,
+      "version": "1",
+      "window_seconds": 30
+    },
+    "profiles": [
+      {
+        "beacon_interval": 100,
+        "bssid": "02:00:00:00:00:01",
+        "channel": 36,
+        "effective_at": 1759999000.0,
+        "id": 1,
+        "operator": "Demo fixture",
+        "pmf": "required",
+        "protocol": "HT,VHT,HE",
+        "recorded": 1796850717.2043736,
+        "security": "RSN:000fac04:000fac04:000fac08",
+        "source": "Synthetic inventory \u2014 not empirical",
+        "ssid": "CORNSWEET-DEMO"
+      },
+      {
+        "beacon_interval": 100,
+        "bssid": "02:00:00:00:00:02",
+        "channel": 36,
+        "effective_at": 1759999000.0,
+        "id": 2,
+        "operator": "Demo fixture",
+        "pmf": "required",
+        "protocol": "HT,VHT,HE",
+        "recorded": 1796850717.207308,
+        "security": "RSN:000fac04:000fac04:000fac08",
+        "source": "Synthetic inventory \u2014 not empirical",
+        "ssid": "CORNSWEET-DEMO"
+      },
+      {
+        "beacon_interval": 100,
+        "bssid": "02:00:00:00:00:01",
+        "channel": 44,
+        "effective_at": 1760000060.0,
+        "id": 3,
+        "operator": "Demo fixture",
+        "pmf": "required",
+        "protocol": "HT,VHT,HE",
+        "recorded": 1796850717.2091205,
+        "security": "RSN:000fac04:000fac04:000fac08",
+        "source": "Synthetic approved maintenance record",
+        "ssid": "CORNSWEET-DEMO"
+      },
+      {
+        "beacon_interval": 100,
+        "bssid": "02:00:00:00:00:01",
+        "channel": 36,
+        "effective_at": 1760000120.0,
+        "id": 4,
+        "operator": "Demo fixture",
+        "pmf": "required",
+        "protocol": "HT,VHT,HE",
+        "recorded": 1796850717.211234,
+        "security": "RSN:000fac04:000fac04:000fac08",
+        "source": "Synthetic approved restore record",
+        "ssid": "CORNSWEET-DEMO"
+      }
+    ]
+  },
+  "output": {
+    "capture_sha256": "3105faf36481c42347959ae0dde12d1afa8716ef22720c900dcff8e01158e2e3",
+    "counts": {
+      "consistent": 0,
+      "inconclusive": 0,
+      "suspicious": 1
+    },
+    "engine_version": "0.1.0",
+    "events": [
+      {
+        "authorization": "approved-claim",
+        "bssid": "02:00:00:00:00:01",
+        "candidate": true,
+        "capture_sha256": "3105faf36481c42347959ae0dde12d1afa8716ef22720c900dcff8e01158e2e3",
+        "consistency": "conflicting",
+        "coverage": "unknown",
+        "coverage_evidence": [],
+        "group_id": 1,
+        "key": "f1ab115afaa3dcabf84b8c89",
+        "note": "Profile consistency is not transmitter authentication. No absence or wired-connection inference.",
+        "observability": "observed-fields-only",
+        "observations": 3,
+        "profile_id": 4,
+        "reasons": [
+          {
+            "code": "PROFILE_DIFFERENCE",
+            "evidence": [
+              {
+                "packet": 1,
+                "sensor": "synthetic",
+                "timestamp": 1760000240.0
+              },
+              {
+                "packet": 2,
+                "sensor": "synthetic",
+                "timestamp": 1760000241.0
+              },
+              {
+                "packet": 3,
+                "sensor": "synthetic",
+                "timestamp": 1760000242.0
+              }
+            ],
+            "evidence_count": 3,
+            "expected": "RSN:000fac04:000fac04:000fac08",
+            "field": "security",
+            "observed": [
+              "open"
+            ]
+          },
+          {
+            "code": "PROFILE_DIFFERENCE",
+            "evidence": [
+              {
+                "packet": 1,
+                "sensor": "synthetic",
+                "timestamp": 1760000240.0
+              },
+              {
+                "packet": 2,
+                "sensor": "synthetic",
+                "timestamp": 1760000241.0
+              },
+              {
+                "packet": 3,
+                "sensor": "synthetic",
+                "timestamp": 1760000242.0
+              }
+            ],
+            "evidence_count": 3,
+            "expected": "required",
+            "field": "pmf",
+            "observed": [
+              "disabled"
+            ]
+          }
+        ],
+        "ssid": "CORNSWEET-DEMO",
+        "verdict": "suspicious",
+        "window_end": 1760000250,
+        "window_start": 1760000220
+      }
+    ],
+    "observed_aps": [
+      {
+        "bssid": "02:00:00:00:00:01",
+        "channels": [
+          36
+        ],
+        "count": 3,
+        "first_seen": 1760000240.0,
+        "last_seen": 1760000242.0,
+        "security": [
+          "open"
+        ],
+        "ssid": "CORNSWEET-DEMO"
+      }
+    ],
+    "outside_scope_observations": 0,
+    "policy": {
+      "minimum_observations": 2,
+      "version": "1",
+      "window_seconds": 30
+    },
+    "provenance": "synthetic",
+    "snapshot_hash": "0de88f0fe34cd8820e850b58352ca9d63e8a2d0ee259a329a204903a9d3f01f9",
+    "stats": {
+      "coverage": "unknown",
+      "coverage_intervals": [],
+      "end": 1760000242.0,
+      "errors": 0,
+      "ignored": 0,
+      "observations": 3,
+      "packets": 3,
+      "start": 1760000240.0,
+      "unsupported": 0,
+      "warnings": []
+    }
+  },
+  "output_hash": "a3f38e6048f09167e055ab06db6c45221d14a7b26dbeb6da32f89305fbb71a95"
+}

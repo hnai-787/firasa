@@ -1,0 +1,4 @@
+# Direct runtime versions used in the prior verified environment.
+# Not a full transitive lock; resolve and review during local image build.
+fastapi==0.128.2
+uvicorn==0.48.0

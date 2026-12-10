@@ -1,0 +1,12 @@
+{
+  "ssid": "LAB",
+  "bssid": "02:00:00:00:00:01",
+  "operator": "Replace with operator",
+  "source": "Replace with independent configuration reference",
+  "effective_at": 1760000000,
+  "security": "open",
+  "pmf": "disabled",
+  "channel": 6,
+  "protocol": null,
+  "beacon_interval": 100
+}

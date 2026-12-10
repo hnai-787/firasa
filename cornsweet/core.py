@@ -60,6 +60,10 @@ class Store:
             yield c;c.commit()
         except BaseException: c.rollback();raise
         finally:c.close()
+    def integrity(self,limit=20):
+        """Structural SQLite check. Returns problem descriptions; an empty list means 'ok'."""
+        with self.db() as c:rows=[r[0] for r in c.execute(f'PRAGMA integrity_check({int(limit)})')]
+        return [] if rows==['ok'] else rows
     def add_group(self,p):
         name=ssid(p.get('ssid')); complete=p.get('complete',False)
         if type(complete) is not bool: raise InputError('complete must be boolean')

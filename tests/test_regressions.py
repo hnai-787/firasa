@@ -1,5 +1,5 @@
 """Regression tests for defects found during independent local acceptance (local-verification/REPORT.md)."""
-import asyncio, json
+import asyncio, json, sqlite3
 from importlib.resources import files
 from fastapi.testclient import TestClient
 from cornsweet.core import Store
@@ -81,3 +81,28 @@ def test_d4_host_guard_not_bypassed_by_request_target(tmp_path):
     assert _raw_asgi(app, '@127.0.0.1/api/runs', 'evil.example') == 403
     assert _raw_asgi(app, '@localhost/healthz', 'evil.example:8765') == 403
     assert _raw_asgi(app, '/healthz', '127.0.0.1:8765') == 200
+
+
+def test_d6_damaged_database_reports_unhealthy(tmp_path):
+    # D6: a QA volume lost run records at the storage layer (runs root reverted, child pages orphaned),
+    # yet /healthz stayed 200 and the API silently returned no runs.
+    path = tmp_path / 'db.sqlite3'
+    store = Store(path)
+    seed(store)
+    assert store.integrity() == []
+    assert client(tmp_path).get('/healthz').status_code == 200
+    with sqlite3.connect(path) as c:
+        root = c.execute("SELECT rootpage FROM sqlite_master WHERE name='runs'").fetchone()[0]
+        page_size = c.execute('PRAGMA page_size').fetchone()[0]
+        c.execute('PRAGMA wal_checkpoint(TRUNCATE)')
+    data = bytearray(path.read_bytes())
+    off = (root - 1) * page_size
+    assert data[off] == 0x05, 'runs root must be an interior page for this scenario'
+    # Rewrite the root as a valid, empty table leaf; its former children become orphaned pages.
+    data[off:off + 8] = bytes([0x0D, 0, 0, 0, 0]) + (page_size % 65536).to_bytes(2, 'big') + b'\x00'
+    path.write_bytes(bytes(data))
+    damaged = Store(path)
+    assert damaged.runs() == []                                   # silent at the query level...
+    assert any('never used' in p for p in damaged.integrity())    # ...but integrity_check sees it
+    r = TestClient(create_app(damaged), base_url=LOCAL).get('/healthz')
+    assert r.status_code == 503 and r.json() == {'status': 'unavailable', 'reason': 'integrity'}

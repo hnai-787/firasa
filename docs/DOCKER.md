@@ -13,7 +13,7 @@ docker compose ps
 docker compose logs --tail=100 cornsweet
 ```
 
-Open http://127.0.0.1:8765/ when the service is healthy. The initial operational workspace is empty. `/healthz` checks that the assessment database can be read; it returns 503 if it cannot. The health check does not certify detection quality.
+Open http://127.0.0.1:8765/ when the service is healthy. The initial operational workspace is empty. `/healthz` checks that the assessment database can be read and passed its startup integrity check; it returns 503 if not. The health check does not certify detection quality.
 
 The published port is bound to **host loopback only**. The application listens on all interfaces *inside* the container so that Docker can forward that port; the native CLI continues to bind to loopback by default. The service has no remote authentication: do not use public ports, host networking, reverse proxies, a shared Docker network or expose it to untrusted containers/users. Host/origin checks and the local request token are not a network authentication boundary.
 
@@ -49,7 +49,7 @@ docker compose down
 docker compose up --build -d
 ```
 
-`down` preserves the named volume. Do not use `down -v`, `docker volume prune`, or remove volumes unless you have explicit permission to destroy their contents. For a consistent backup, stop the service and back up the named volume, including SQLite sidecar files if present; test restoration separately. Do not copy a live SQLite database alone while WAL is active.
+`down` preserves the named volume. Do not use `down -v`, `docker volume prune`, or remove volumes unless you have explicit permission to destroy their contents. For a consistent backup, stop the service and back up the named volume, including SQLite sidecar files if present; test restoration separately. Do not copy a live SQLite database alone while WAL is active. Take a backup before Docker Desktop updates or restarts: during acceptance testing, a QA volume lost run records at the Docker Desktop/WSL2 storage layer (see `../local-verification/REPORT.md` §9.3). At startup the service runs `PRAGMA integrity_check`; if it fails, `/healthz` returns 503 with `"reason":"integrity"` and the container reports `unhealthy`. Restore from backup rather than continuing to write to a damaged database.
 
 ## Troubleshooting
 

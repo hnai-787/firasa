@@ -1,5 +1,5 @@
 """Loopback-only operator UI. Do not expose to a network."""
-import re, secrets, json, sqlite3
+import re, secrets, json, sqlite3, logging
 from importlib.resources import files
 from fastapi import FastAPI, Request, HTTPException
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse
@@ -13,6 +13,9 @@ LOCAL_HOST=re.compile(r'(?:127\.0\.0\.1|localhost|\[::1\])(?::[0-9]{1,5})?',re.I
 
 def create_app(store:Store):
     app=FastAPI(title='CORNSWEET',docs_url=None,redoc_url=None,openapi_url=None);token=secrets.token_urlsafe(32)
+    # Checked once at startup: a structurally damaged database must not report healthy.
+    problems=store.integrity()
+    if problems:logging.getLogger('cornsweet').error('Database integrity check failed: %s',problems[:5])
     @app.middleware('http')
     async def local_only(request,call_next):
         host=request.headers.get('host','')
@@ -48,6 +51,7 @@ def create_app(store:Store):
             with store.db() as c:c.execute('SELECT id FROM runs LIMIT 1').fetchone()
         except (sqlite3.Error,OSError):
             return JSONResponse({'status':'unavailable'},status_code=503)
+        if problems:return JSONResponse({'status':'unavailable','reason':'integrity'},status_code=503)
         return {'status':'ok'}
     @app.get('/api/runs')
     def runs():return store.runs()

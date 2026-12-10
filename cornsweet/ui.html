@@ -517,7 +517,7 @@ function candidateCard(c){const e=c.data,old=S.inventory?.profiles.find(p=>p.id=
   card.append(form);return card}
 
 // ---------- health ----------
-async function health(){try{const r=await fetch('/healthz');const ok=r.ok;$('healthDot').classList.toggle('off',!ok);$('healthText').textContent=ok?'Local service running':'Database unavailable'}catch{$('healthDot').classList.add('off');$('healthText').textContent='Service not reachable'}}
+async function health(){try{const r=await fetch('/healthz');const ok=r.ok;let x={};try{x=await r.json()}catch{}$('healthDot').classList.toggle('off',!ok);$('healthText').textContent=ok?'Local service running':x.reason==='integrity'?'Database integrity check failed':'Database unavailable'}catch{$('healthDot').classList.add('off');$('healthText').textContent='Service not reachable'}}
 
 route();refreshPending();health();
 setInterval(()=>{health();if(S.view==='evidence'&&!document.hidden)loadRuns().catch(()=>{})},15000);

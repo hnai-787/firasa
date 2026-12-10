@@ -1,0 +1,16 @@
+== host pytest
+49 passed, 1 warning in 9.38s
+== container pytest
+sha256:2d7c721934d09e4b253804d1180146c7c377fe5905b3041266d4dfdef164d0bc
+48 passed, 1 skipped, 1 warning in 2.36s
+== QA volume (known damaged) with fixed release image
+ Container cornsweet-qa-cornsweet-1 Started 
+health=unhealthy
+{"status":"unavailable","reason":"integrity"} HTTP 503
+Database integrity check failed: ['*** in database main ***\nPage 12: never used\nPage 13: never used\nPage 14: never used\nPage 15: never used\nPage 16: never used\nPage 17: never used\nPage 18: neve
+ Network cornsweet-qa_default Removed 
+== healthy control: disposable repro volume
+ Container cornsweet-repro-cornsweet-1 Started 
+health=healthy
+{"status":"ok"} HTTP 200
+ Network cornsweet-repro_default Removed 

@@ -293,19 +293,55 @@ Tests:
 - host: 48 passed (`logs/22`);
 - hardened container: 47 passed, 1 skipped (the Compose test, by design; `logs/23`).
 
-### 9.3 Observation: QA workspace lost its run records (root cause not determined)
+### 9.3 D6: QA workspace lost its run records silently (investigated; storage-layer cause not reproduced)
 
-When the QA stack was restarted for this follow-up, `cornsweet-qa_workspace` still held its 2 network and 5 profile versions, but **0 runs, candidates, reviews and imports**. Earlier logs (`logs/07`, `logs/11`, `logs/20`) show 8 or more runs persisting across restart, `down`/`up` and an image upgrade.
+**Symptom.** When the QA stack was restarted for this follow-up, `cornsweet-qa_workspace` still held its 2 network and 5 profile versions, but **0 runs, candidates, reviews and imports**. Earlier logs (`logs/07`, `logs/11`, `logs/20`) show 8 or more runs persisting across restart, `down`/`up` and an image upgrade. `/healthz` still returned 200, and the UI simply showed an empty history.
 
-Facts established read-only:
+**Forensics** (read-only, on a copy of the database):
 - The volume (created 13:36:56Z) and the database file (born 13:36:58Z) are the originals.
-- The file was last modified at 13:51:10Z, which is after the post-fix redeploy.
-- There is no WAL file, page_count is 22 and freelist_count is 0.
-- Docker Desktop was not running at the start of this follow-up.
-- No command in the session transcript removed volume data. The append-only triggers would block `DELETE`, but not a table drop.
+- The file was last modified at 13:51:10Z, shortly before the earlier session ended.
+- `PRAGMA integrity_check` reports **pages 12–22 "never used"**. These are orphaned pages that are not on the freelist (`freelist_count=0`), and they still contain the old run payloads (`C0.json`, `C6.json`, …).
+- The `runs` b-tree root is an empty leaf.
 
-The cause is **not determined**. It is a potential durability defect, because the product's contract is that old runs are preserved, and it needs a dedicated reproduction, for example run creation followed by a Docker Desktop or VM restart. The QA data was synthetic or QA-labelled only.
+So the newer version of the root page was lost while its child pages survived. That is a lost write below SQLite. Neither an application `DELETE` nor `DROP TABLE` produces it, because a drop puts pages on the freelist. The app already runs SQLite with `synchronous=FULL` in WAL mode (verified in the container), so every commit was fsynced.
+
+**Timeline** (from Windows and Docker Desktop logs):
+- Windows did not sleep, reboot or crash after the earlier session.
+- The Docker VM shut down gracefully at 13:58:45Z ("disks synced").
+- Docker Desktop was relaunched and then quit at 15:09Z.
+- The VM's 1 TiB data disk reported `EXT4-fs (sdd): recovery complete` at that boot. It does so at **every** Docker Desktop boot in the logs, including later boots that lost nothing, so that message alone is not the cause.
+
+**Reproduction attempts** (both on disposable volumes, 7 synthetic demo runs plus later in-place writes, as in the QA session):
+
+| Attempt | Result |
+|---|---|
+| (1) Hard-terminate the Docker VM (`wsl --terminate docker-desktop`) 2 s after the writes | Not reproduced. 7 runs, integrity ok |
+| (2) `down`, wait 90 s, `docker desktop stop` / `start` (the same graceful path as 13:58Z) | Not reproduced. 7 runs, integrity ok |
+
+**Conclusion.** The root cause is **not determined**. The evidence points to the Docker Desktop/WSL2 storage path rather than CORNSWEET code, but it could not be reproduced on demand.
+
+**Fix in CORNSWEET (D6): make this failure loud instead of silent.**
+- New `Store.integrity()` runs `PRAGMA integrity_check`.
+- `create_app` checks once at startup and logs the problems.
+- `/healthz` then returns **503** `{"status":"unavailable","reason":"integrity"}`, so the container goes `unhealthy`.
+- The UI health indicator reads "Database integrity check failed".
+
+**Verification** (`logs/25-integrity-check.txt`):
+- Regression test `test_d6_damaged_database_reports_unhealthy` reproduces the exact QA damage: runs root reset to an empty leaf, children orphaned. Against the code before the fix, that database returned 0 runs and `/healthz` 200.
+- On the real damaged QA volume, the fixed image is `unhealthy` (HTTP 503) and logs "Page 12: never used …".
+- A healthy control volume stays at 200.
+
+**Limits.**
+- The check runs at startup only.
+- It detects structural damage. It cannot detect a loss that leaves an older but self-consistent database.
+- The UI integrity message was not exercised in the browser.
+
+**Recommendation:** back up the volume (stopped service, including sidecar files) before Docker Desktop updates or restarts. See `docs/DOCKER.md`.
+
+Tests:
+- host: 49 passed;
+- hardened container: 48 passed, 1 skipped (`logs/25`).
 
 ### 9.4 QA disposition
 
-The QA stack was stopped with `docker compose -p cornsweet-qa down`. The volume was kept: it now holds the inventory plus one synthetic load-test run. Test image tag: `cornsweet:0.1.0-test`.
+The QA stack was stopped with `docker compose -p cornsweet-qa down`. The volume was kept **as forensic evidence of D6**: it holds the damaged database plus one synthetic load-test run. The two disposable repro volumes, created for the reproduction attempts and containing synthetic demo data only, were removed. Test image tag: `cornsweet:0.1.0-test`.

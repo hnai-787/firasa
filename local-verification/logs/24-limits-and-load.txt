@@ -1,0 +1,15 @@
+== compose config (limits)
+    mem_limit: "536870912"
+    memswap_limit: "536870912"
+    pids_limit: 128
+== container HostConfig
+Memory=536870912 MemorySwap=536870912 PidsLimit=128 ReadOnly=true CapDrop=[ALL] User=10001:10001
+== cgroup (memory.max memory.swap.max pids.max)
+536870912
+0
+128
+== max-size synthetic import (20,000 observations, 5.6 MB JSON) on previous container instance
+before: current=46211072 peak=57180160; after: current=74330112 peak=131371008; memory.events oom=0 oom_kill=0 max=0; HTTP 200 in 2.1 s
+== UI render of that run in browser: 3041 ms before lazy observed-AP table, 61 ms after; table capped at 250 rows with filter (16 rows for a BSSID prefix)
+== stats now
+48.87MiB / 512MiB pids=3

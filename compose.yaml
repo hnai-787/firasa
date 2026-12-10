@@ -16,6 +16,11 @@ services:
       - ALL
     security_opt:
       - no-new-privileges:true
+    # Resource ceilings. Idle use is ~35 MiB; 512 MiB leaves headroom for a 32 MiB
+    # import being parsed and analysed. Swap is disabled by matching memswap_limit.
+    mem_limit: 512m
+    memswap_limit: 512m
+    pids_limit: 128
     restart: "no"
     stop_grace_period: 15s
 volumes:

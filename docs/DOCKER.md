@@ -17,7 +17,7 @@ Open http://127.0.0.1:8765/ when the service is healthy. The initial operational
 
 The published port is bound to **host loopback only**. The application listens on all interfaces *inside* the container so that Docker can forward that port; the native CLI continues to bind to loopback by default. The service has no remote authentication: do not use public ports, host networking, reverse proxies, a shared Docker network or expose it to untrusted containers/users. Host/origin checks and the local request token are not a network authentication boundary.
 
-The default service runs as UID/GID 10001, drops capabilities, uses a read-only root filesystem, has a temporary `/tmp`, and stores SQLite plus its WAL/SHM files in the `workspace` named volume at `/data`. There is no privileged mode, radio-device mount, host network or Docker socket mount. No raw capture directory is mounted by default. Upload only authorized AP management evidence using the local interface.
+The default service runs as UID/GID 10001, drops capabilities, uses a read-only root filesystem, has a temporary `/tmp`, is capped at 512 MiB of memory with swap disabled (`mem_limit`/`memswap_limit`) and 128 processes/threads (`pids_limit`), and stores SQLite plus its WAL/SHM files in the `workspace` named volume at `/data`. There is no privileged mode, radio-device mount, host network or Docker socket mount. No raw capture directory is mounted by default. Upload only authorized AP management evidence using the local interface.
 
 ## Optional synthetic demo (separate workspace)
 

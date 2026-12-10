@@ -1,0 +1,5 @@
+== build test image
+sha256:f5e54e77cc7882f3721680da3fe14399906f3d1fe52c37ab0febf627634ed195
+== container pytest (no network, read-only, cap-drop ALL)
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+47 passed, 1 skipped, 1 warning in 1.83s

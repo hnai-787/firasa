@@ -199,7 +199,7 @@ Detection policy, fixtures, Dockerfile, Compose file and the UI were **not** cha
 
 ## 7. Remaining limitations and recommendations (not defects fixed here)
 
-1. No Compose `mem_limit` / `pids_limit`. The service idles at 35 MiB, but a 32 MiB import is parsed in memory. Consider `mem_limit: 512m` and `pids_limit: 64` after measuring peak import memory, which was not benchmarked.
+1. ~~No Compose `mem_limit` / `pids_limit`.~~ Resolved in §9: `mem_limit: 512m`, `memswap_limit: 512m`, `pids_limit: 128`. Peak was measured for a maximum-observation JSON import only; a maximum-size 32 MiB pcap was not measured.
 2. Builds are not reproducible: tag-based base image and an unhashed transitive set. Pin by digest and use a hashed lock if the build must be reproducible.
 3. The Debian base-image OS packages were not CVE-scanned (no image scanner available offline). Run `docker scout cves` or Trivy before wider use.
 4. Run output hashes depend on recorded-time snapshots, so the same demo seeded in two databases gives different hashes. This is by design (bitemporal); replay is verified per database.
@@ -234,3 +234,78 @@ docker run --rm --network none --read-only --tmpfs /tmp:rw,noexec,nosuid,nodev,s
 ### QA workspace disposition
 
 The `cornsweet-qa` service was stopped with `docker compose -p cornsweet-qa down`. Its volume `cornsweet-qa_workspace` (synthetic demo plus QA records only) and both images were **kept**. To remove them later, run `docker volume rm cornsweet-qa_workspace`.
+
+## 9. Follow-up (2026-12-11): Compose resource limits and operator UI v2
+
+### 9.1 Resource limits (`compose.yaml`, `logs/24-limits-and-load.txt`)
+
+| Check | Result |
+|---|---|
+| `compose.yaml` | `mem_limit: 512m`, `memswap_limit: 512m` (no swap), `pids_limit: 128` |
+| Container HostConfig / cgroup | `Memory=536870912`, `MemorySwap=536870912`, `PidsLimit=128`; `memory.max=536870912`, `memory.swap.max=0`, `pids.max=128` |
+| Maximum-observation import (20,000 synthetic observations, 5.6 MB JSON) | HTTP 200 in 2.1 s; cgroup `memory.peak` 125 MiB (44 MiB before); `oom=0`, `oom_kill=0`. 512 MiB leaves about 4× headroom |
+| Idle after restart | 49 MiB / 512 MiB, 3 PIDs |
+| Not measured | A maximum-size (32 MiB, 100,000-packet) pcap import |
+
+New static test `tests/test_ui_static.py::test_compose_sets_memory_and_pid_limits` (skipped inside the test image, which does not contain `compose.yaml`).
+
+### 9.2 Operator UI v2 (`cornsweet/ui.html`)
+
+The single-file UI was redesigned against the existing API. There are no API, CSP or detection-policy changes.
+
+- **Workflow navigation:** Approved inventory → Import evidence → Findings → Change review. The page location is kept in the URL hash, and the nav shows a pending-review count and a health indicator.
+- **Import:**
+  - drag-and-drop, plus an explicit evidence-source choice with no default;
+  - client-side size check;
+  - the Analyze button stays disabled until a file and a source are chosen.
+- **Findings:**
+  - run list with per-run verdict tallies, and a proportional verdict bar;
+  - events sorted suspicious → inconclusive → consistent;
+  - every reason code explained in plain language;
+  - approved vs. observed values compared field by field, with mismatches highlighted;
+  - supporting frames, copy-hash, replay verification and JSON/CSV download;
+  - a hatched banner on synthetic runs.
+- **Inventory:** labelled forms with inline validation (BSSID format, required fields, integer ranges), plus a register grouped by SSID and BSSID that shows a version timeline with changed fields highlighted.
+- **Change review:** the raw-JSON textarea is replaced by a structured decision form (reject or approve).
+  - Approval is prefilled from the **current approved version**, never from the capture.
+  - It refuses a no-op approval.
+  - The server-side checks are unchanged.
+- **Branding:** palette and rail symbol from the CORNSWEET Hybrid Master Kit. Per the kit's guidance for small sizes, the utility vector was used, embedded inline because the CSP blocks image loads; its wifi arcs were recoloured white for the dark rail.
+- **Safety:**
+  - All data is rendered through DOM nodes and `textContent`.
+  - New static tests check that the UI uses no HTML-parsing sinks and loads nothing remote.
+- **Large runs:** the observed-AP table is built only when opened, capped at 250 rows and filterable. With 20,000 APs, opening a run went from 3,041 ms to 61 ms.
+- **Responsive and accessible:** works on mobile (375 px, no horizontal overflow); visible focus, `aria-live` toasts, and reduced motion respected.
+
+**Browser verification (real Chromium, built-in pane):**
+- **Native scratch database:**
+  - every view rendered;
+  - the import flow was driven through the real UI;
+  - change review was exercised on a disposable database only, with an input file named `QA-UI-TEST-not-a-measurement.json` (sensor `qa-ui-test`);
+  - it covered validation errors, the no-op guard and an approval that recorded profile version 5.
+  
+  That record is a UI test, not a measurement, and the scratch database lives outside the project.
+- **QA container:** every view rendered, with no console errors.
+
+Screenshots: `screenshots/06–10`. Screenshots 09 and 10 were taken before the brand palette was applied.
+
+Tests:
+- host: 48 passed (`logs/22`);
+- hardened container: 47 passed, 1 skipped (the Compose test, by design; `logs/23`).
+
+### 9.3 Observation: QA workspace lost its run records (root cause not determined)
+
+When the QA stack was restarted for this follow-up, `cornsweet-qa_workspace` still held its 2 network and 5 profile versions, but **0 runs, candidates, reviews and imports**. Earlier logs (`logs/07`, `logs/11`, `logs/20`) show 8 or more runs persisting across restart, `down`/`up` and an image upgrade.
+
+Facts established read-only:
+- The volume (created 13:36:56Z) and the database file (born 13:36:58Z) are the originals.
+- The file was last modified at 13:51:10Z, which is after the post-fix redeploy.
+- There is no WAL file, page_count is 22 and freelist_count is 0.
+- Docker Desktop was not running at the start of this follow-up.
+- No command in the session transcript removed volume data. The append-only triggers would block `DELETE`, but not a table drop.
+
+The cause is **not determined**. It is a potential durability defect, because the product's contract is that old runs are preserved, and it needs a dedicated reproduction, for example run creation followed by a Docker Desktop or VM restart. The QA data was synthetic or QA-labelled only.
+
+### 9.4 QA disposition
+
+The QA stack was stopped with `docker compose -p cornsweet-qa down`. The volume was kept: it now holds the inventory plus one synthetic load-test run. Test image tag: `cornsweet:0.1.0-test`.

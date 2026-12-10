@@ -6,7 +6,7 @@ from cornsweet.demo import seed,example,GROUP,PROFILE
 from cornsweet.evaluation import metrics,evaluate
 
 def test_web(tmp_path):
-    st=Store(tmp_path/'test.sqlite3');seed(st);c=TestClient(create_app(st));page=c.get('/');assert page.status_code==200 and 'CORNSWEET' in page.text
+    st=Store(tmp_path/'test.sqlite3');seed(st);c=TestClient(create_app(st),base_url='http://127.0.0.1:8765');page=c.get('/');assert page.status_code==200 and 'CORNSWEET' in page.text
     token=re.search(r"const token='([^']+)'",page.text).group(1);hdr={'x-cornsweet-token':token}
     assert c.get('/api/runs').status_code==200;assert c.get('/api/runs/1/replay').json()['match'];assert c.get('/api/runs/1/export/csv').status_code==200
     assert c.post('/api/groups',json=GROUP).status_code==403

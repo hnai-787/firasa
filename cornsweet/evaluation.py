@@ -45,7 +45,7 @@ def compare(cap,snapshot):
     return {'allowlist':allow,'fixed_profile':session_decision(fixed['events']),'cornsweet':session_decision(full['events'])}
 
 def evaluate(manifest,store):
-    path=Path(manifest);doc=json.loads(path.read_text()); rows=doc.get('sessions',[])
+    path=Path(manifest);doc=json.loads(path.read_text(encoding='utf-8')); rows=doc.get('sessions',[])
     if not rows or len(rows)>1000:raise InputError('Manifest requires 1–1000 sessions')
     seen=set(); hashes=set(); results={k:[] for k in ('allowlist','fixed_profile','cornsweet')}; provenance=set()
     snapshot=store.inventory()

@@ -8,7 +8,7 @@ from cornsweet.webapp import create_app
 
 
 def test_health_ready_and_host_restriction(tmp_path):
-    client = TestClient(create_app(Store(tmp_path / 'db.sqlite3')))
+    client = TestClient(create_app(Store(tmp_path / 'db.sqlite3')), base_url='http://127.0.0.1:8765')
     response = client.get('/healthz', headers={'host': '127.0.0.1:8765'})
     assert response.status_code == 200
     assert response.json() == {'status': 'ok'}
@@ -17,7 +17,7 @@ def test_health_ready_and_host_restriction(tmp_path):
 
 def test_health_database_failure(tmp_path):
     store = Store(tmp_path / 'db.sqlite3')
-    client = TestClient(create_app(store))
+    client = TestClient(create_app(store), base_url='http://127.0.0.1:8765')
     with patch.object(store, 'db', side_effect=sqlite3.OperationalError('unavailable')):
         response = client.get('/healthz')
     assert response.status_code == 503

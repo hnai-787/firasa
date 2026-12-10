@@ -1,6 +1,6 @@
 # Local Docker deployment
 
-The container packages the existing offline CORNSWEET prototype. It does not add radio access, monitor mode, a live capture backend, or empirical research results. Docker Compose v2 and a current Docker Engine / Docker Desktop (Linux containers) are required. The base image is `python:3.13-slim`; direct dependencies are pinned to the previously tested versions, but the base image is tag-based and transitive dependencies are not fully locked. The image and Compose lifecycle have not yet been executed in the development environment.
+The container packages the existing offline CORNSWEET prototype. It does not add radio access, monitor mode, a live capture backend, or empirical research results. Docker Compose v2 and a current Docker Engine / Docker Desktop (Linux containers) are required. The base image is `python:3.13-slim`; direct dependencies (including Starlette, pinned explicitly for security fixes) are pinned to the versions verified locally, but the base image is tag-based and transitive dependencies are not fully locked. The image, Compose lifecycle, persistence and browser workflow were executed and verified locally; see `../local-verification/REPORT.md`.
 
 ## Start a local workspace
 

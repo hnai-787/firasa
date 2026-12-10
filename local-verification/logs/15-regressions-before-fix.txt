@@ -1,0 +1,112 @@
+FFF.FF                                                                   [100%]
+================================== FAILURES ===================================
+_______________ test_d1_ui_served_as_utf8_independent_of_locale _______________
+
+tmp_path = WindowsPath('C:/Users/<user>/AppData/Local/Temp/pytest-of-<user>/pytest-18/test_d1_ui_served_as_utf8_inde0')
+
+    def test_d1_ui_served_as_utf8_independent_of_locale(tmp_path):
+        # D1: ui.html was read with the platform default encoding (cp1252 on Windows) -> mojibake.
+        page = client(tmp_path).get('/')
+        expected = files('cornsweet').joinpath('ui.html').read_bytes().decode('utf-8')
+        token = page.text.split("const token='", 1)[1].split("'", 1)[0]
+>       assert page.text == expected.replace('__LOCAL_TOKEN__', token)
+E       AssertionError: assert '<!doctype ht...ody></html>\n' == '<!doctype ht...ody></html>\n'
+E         
+E         Skipping 133 identical leading characters in diff, use -v to show
+E         - CORNSWEET · Wireless identity</title><style>
+E         + CORNSWEET Â· Wireless identity</title><style>
+E         ?           +
+E           :root{color-scheme:light;--ink:#182b34;--muted:#5e7078;--line:#dce5e7;--accent:#086c66;--bg:#f3f6f6}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}header{background:#122e35;color:#fff;padding:20px max(22px,calc((100% - 1170px)/2));display:flex;justify-content:space-between;align-items:center;gap:20px}header b{letter-spacing:.13em;font-si...
+E         
+E         ...Full output truncated (40 lines hidden), use '-vv' to show
+
+tests\test_regressions.py:25: AssertionError
+________________________ test_d1_manifest_read_as_utf8 ________________________
+
+tmp_path = WindowsPath('C:/Users/<user>/AppData/Local/Temp/pytest-of-<user>/pytest-18/test_d1_manifest_read_as_utf80')
+
+    def test_d1_manifest_read_as_utf8(tmp_path):
+        # D1: evaluation manifest was read with the platform default encoding.
+        from cornsweet.demo import example
+        store = Store(tmp_path / 'db.sqlite3'); seed(store)
+        (tmp_path / 'C2.json').write_text(json.dumps(example('C2')), encoding='utf-8')
+        manifest = {'notice': 'Synthetic \u2014 non-ASCII text \u2713 \xc1 (0xC3 0x81 is undecodable as cp1252)', 'sessions': [
+            {'id': 'C2', 'file': 'C2.json', 'partition': 'test', 'label': 'suspicious', 'authorized_ap_hours': 0}]}
+        (tmp_path / 'm.json').write_bytes(json.dumps(manifest, ensure_ascii=False).encode('utf-8'))
+>       assert evaluate(tmp_path / 'm.json', store)['provenance'] == 'synthetic'
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_regressions.py:37: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+cornsweet\evaluation.py:48: in evaluate
+    path=Path(manifest);doc=json.loads(path.read_text()); rows=doc.get('sessions',[])
+                                       ^^^^^^^^^^^^^^^^
+C:\Users\<user>\AppData\Local\Programs\Python\Python312\Lib\pathlib.py:1028: in read_text
+    return f.read()
+           ^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <encodings.cp1252.IncrementalDecoder object at 0x000001CC30E4FD10>
+input = b'{"notice": "Synthetic \xe2\x80\x94 non-ASCII text \xe2\x9c\x93 \xc3\x81 (0xC3 0x81 is undecodable as cp1252)", "sessions": [{"id": "C2", "file": "C2.json", "partition": "test", "label": "suspicious", "authorized_ap_hours": 0}]}'
+final = True
+
+    def decode(self, input, final=False):
+>       return codecs.charmap_decode(input,self.errors,decoding_table)[0]
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       UnicodeDecodeError: 'charmap' codec can't decode byte 0x81 in position 46: character maps to <undefined>
+
+C:\Users\<user>\AppData\Local\Programs\Python\Python312\Lib\encodings\cp1252.py:23: UnicodeDecodeError
+___________________ test_d2_test_only_hostname_not_trusted ____________________
+
+tmp_path = WindowsPath('C:/Users/<user>/AppData/Local/Temp/pytest-of-<user>/pytest-18/test_d2_test_only_hostname_not0')
+
+    def test_d2_test_only_hostname_not_trusted(tmp_path):
+        # D2: production allowlist accepted Host: testserver (single-label name; rebinding/LLMNR risk).
+        c = client(tmp_path)
+        for host in ('testserver', 'testserver:8765', 'evil.example', '127.0.0.1.evil.example', 'localhost.'):
+>           assert c.get('/healthz', headers={'host': host}).status_code == 403, host
+E           AssertionError: testserver
+E           assert 200 == 403
+E            +  where 200 = <Response [200 OK]>.status_code
+E            +    where <Response [200 OK]> = get('/healthz', headers={'host': 'testserver'})
+E            +      where get = <starlette.testclient.TestClient object at 0x000001CC30E71A90>.get
+
+tests\test_regressions.py:44: AssertionError
+_________________________ test_d3_missing_run_is_404 __________________________
+
+tmp_path = WindowsPath('C:/Users/<user>/AppData/Local/Temp/pytest-of-<user>/pytest-18/test_d3_missing_run_is_4040')
+
+    def test_d3_missing_run_is_404(tmp_path):
+        c = client(tmp_path, demo=True)
+>       assert c.get('/api/runs/999').status_code == 404
+E       AssertionError: assert 400 == 404
+E        +  where 400 = <Response [400 Bad Request]>.status_code
+E        +    where <Response [400 Bad Request]> = get('/api/runs/999')
+E        +      where get = <starlette.testclient.TestClient object at 0x000001CC30F52D20>.get
+
+tests\test_regressions.py:60: AssertionError
+______________ test_d4_host_guard_not_bypassed_by_request_target ______________
+
+tmp_path = WindowsPath('C:/Users/<user>/AppData/Local/Temp/pytest-of-<user>/pytest-18/test_d4_host_guard_not_bypasse0')
+
+    def test_d4_host_guard_not_bypassed_by_request_target(tmp_path):
+        # D4: guard used request.url.hostname, which a non-'/' request-target can rewrite (CVE-2026-54282 class).
+        app = create_app(Store(tmp_path / 'db.sqlite3'))
+>       assert _raw_asgi(app, '@127.0.0.1/api/runs', 'evil.example') == 403
+E       AssertionError: assert 404 == 403
+E        +  where 404 = _raw_asgi(<fastapi.applications.FastAPI object at 0x000001CC30E73200>, '@127.0.0.1/api/runs', 'evil.example')
+
+tests\test_regressions.py:81: AssertionError
+============================== warnings summary ===============================
+..\..\..\Users\<user>\AppData\Local\Temp\claude\s\399045582486\scratchpad\venv\Lib\site-packages\starlette\testclient.py:45
+  C:\Users\<user>\AppData\Local\Temp\claude\s\399045582486\scratchpad\venv\Lib\site-packages\starlette\testclient.py:45: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_regressions.py::test_d1_ui_served_as_utf8_independent_of_locale
+FAILED tests/test_regressions.py::test_d1_manifest_read_as_utf8 - UnicodeDeco...
+FAILED tests/test_regressions.py::test_d2_test_only_hostname_not_trusted - As...
+FAILED tests/test_regressions.py::test_d3_missing_run_is_404 - AssertionError...
+FAILED tests/test_regressions.py::test_d4_host_guard_not_bypassed_by_request_target
+5 failed, 1 passed, 1 warning in 4.46s

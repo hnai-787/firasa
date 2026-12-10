@@ -1,0 +1,52 @@
+ Container cornsweet-qa-cornsweet-1 Recreated 
+ Container cornsweet-qa-cornsweet-1 Starting 
+ Container cornsweet-qa-cornsweet-1 Started 
+healthy after poll 3
+NAME                       IMAGE                    COMMAND                  SERVICE     CREATED         STATUS                   PORTS
+cornsweet-qa-cornsweet-1   cornsweet:0.1.0-docker   "python -m cornsweet…"   cornsweet   8 seconds ago   Up 7 seconds (healthy)   127.0.0.1:8765->8765/tcp
+release id=sha256:c97cb52e28dfdfe3bbe45ace4b65f240b0b9245291119ba2b4d88785d1c38ca0 size=201326129
+test id=sha256:c1e1c3c8eb634310066919faeb74c00826244d38ec0f776566779fc531bea89e
+== state after image upgrade (same volume)
+STATE IDENTICAL across image upgrade
+== pip check / list
+No broken requirements found.
+annotated-doc==0.0.7
+annotated-types==0.8.0
+anyio==4.16.0
+click==8.5.1
+cornsweet @ file:///app
+fastapi==0.166.0
+h11==0.16.0
+idna==3.21
+opentelemetry-api==1.46.1
+pydantic==2.14.4
+pydantic_core==2.50.5
+starlette==1.10.0
+typing-inspection==0.4.5
+typing_extensions==4.16.0
+uvicorn==0.48.0
+opentelemetry-api 1.46.1
+otel sdk present: False
+== security posture unchanged
+User=10001:10001 Privileged=false ReadonlyRootfs=true CapDrop=[ALL] SecurityOpt=[no-new-privileges:true] Ports={"8765/tcp":[{"HostIp":"127.0.0.1","HostPort":"8765"}]}
+== host bypass probe after fix
+'/api/runs'                      Host='evil.example'         -> ('HTTP/1.1 403 Forbidden', b'{"detail":"Loopback only"}')
+'@127.0.0.1/api/runs'            Host='evil.example'         -> ('HTTP/1.1 403 Forbidden', b'{"detail":"Loopback only"}')
+'@localhost/api/inventory'       Host='evil.example:8765'    -> ('HTTP/1.1 403 Forbidden', b'{"detail":"Loopback only"}')
+'/healthz'                       Host='127.0.0.1:8765'       -> ('HTTP/1.1 200 OK', b'{"status":"ok"}')
+== testserver / 404
+{"detail":"Loopback only"} 403
+{"detail":"Run not found"} 404
+== verdicts/exports re-check
+candidates after synthetic demo: []
+ALL_OK
+== CLI evaluate/replay
+replay 8 exit=0
+synthetic {'allowlist': 0.25, 'fixed_profile': 0.75, 'cornsweet': 0.75}
+== audit after fix
+No known vulnerabilities found
+Name      Skip Reason
+--------- ---------------------------------------------------------------
+cornsweet URL requirements cannot be pinned to a specific package version
+== test deps
+No known vulnerabilities found

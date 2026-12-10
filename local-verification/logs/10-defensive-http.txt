@@ -1,0 +1,53 @@
+== host / origin / token
+GET / Host: evil.example (DNS rebinding)                       -> 403  {"detail":"Loopback only"}
+GET /api/runs Host: evil.example:8765                          -> 403  {"detail":"Loopback only"}
+GET /healthz Host: testserver (test-only allowlist)            -> 200  {"status":"ok"}
+GET /api/runs Host: testserver:8765                            -> 200  [{"id":8,"sha":"94a74d564ef1d7bf85840f55cdf5e571d877d6d924647ca6ea626d656982c7e0","name":"qa-C1-synthetic.json","provena
+POST /api/groups no token                                      -> 403  {"detail":"Invalid local request token or origin"}
+POST /api/groups wrong token                                   -> 403  {"detail":"Invalid local request token or origin"}
+POST /api/groups valid token, cross Origin                     -> 403  {"detail":"Invalid local request token or origin"}
+POST /api/groups valid token, Origin null                      -> 403  {"detail":"Invalid local request token or origin"}
+POST /api/groups valid token, same Origin, invalid body        -> 400  {"detail":"SSID must be printable UTF-8, 1–32 bytes"}
+OPTIONS preflight (no CORS expected)                           -> 403  {"detail":"Invalid local request token or origin"}
+   (no CORS headers in body)
+   no Access-Control-* response headers
+== malformed / oversized
+POST /api/groups malformed JSON                                -> 400  {"detail":"Invalid JSON"}
+POST /api/groups JSON array                                    -> 400  {"detail":"Expected object"}
+POST /api/groups deep nesting                                  -> /usr/bin/bash: line 5: /ucrt64/bin/curl: Argument list too long
+  {"detail":"Expected object"}
+POST /api/groups 70 KB body (>64 KiB)                          -> 413  {"detail":"Input too large"}
+POST /api/import 32 MiB + 1 byte                               -> 413  {"detail":"Input too large"}
+POST /api/import truncated pcap header                         -> 400  {"detail":"Unsupported capture format"}
+POST /api/import invalid JSON                                  -> 400  {"detail":"Invalid JSON"}
+POST /api/import bad provenance                                -> 400  {"detail":"Invalid provenance"}
+POST /api/import missing name                                  -> 422  {"detail":[{"type":"missing","loc":["query","name"],"msg":"Field required","input":null}]}
+POST /api/candidates/999/review                                -> 400  {"detail":"Candidate not pending"}
+== not found
+GET /api/runs/999                                              -> 400  {"detail":"Run not found"}
+GET /api/runs/1/export/xml                                     -> 404  {"detail":"Unknown export format"}
+GET /api/runs/abc                                              -> 422  {"detail":[{"type":"int_parsing","loc":["path","rid"],"msg":"Input should be a valid integer, unable to parse string as 
+GET /docs (disabled)                                           -> 404  {"detail":"Not Found"}
+== security headers
+server: uvicorn
+x-content-type-options: nosniff
+x-frame-options: DENY
+cache-control: no-store
+referrer-policy: no-referrer
+content-security-policy: default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'
+== container still healthy
+{"status":"ok"}
+== LAN exposure
+<host-ip>:8765 -> 000
+unreachable
+<host-ip>:8765 -> 000
+unreachable
+<host-ip>:8765 -> 000
+unreachable
+<host-ip>:8765 -> 000
+unreachable
+<host-ip>:8765 -> 000
+unreachable
+POST /api/groups 50k-deep nested JSON (file)                   -> {"detail":"Input too large"} 413
+POST /api/import 50k-deep nested JSON                           -> {"detail":"Invalid JSON"} 400
+healthz after: {"status":"ok"}

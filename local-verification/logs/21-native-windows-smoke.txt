@@ -1,0 +1,7 @@
+  "note": "Demo fixtures only. No real attack, RF capture or measured performance."
+}
+<title>CORNSWEET · Wireless identity</title>
+0
+{"run_id":1,"match":true,"expected":"a2889bc9d5072d4984cb07cffa0794c78f04c16d843e9d80bfc3e1d5a58cd826","actual":"a2889bc9d5072d4984cb07cffa0794c78f04c16d843e9d80bfc3e1d5a58cd826"}
+native evaluate: synthetic
+  TCP    127.0.0.1:8799         0.0.0.0:0              LISTENING       22148

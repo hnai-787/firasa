@@ -1,30 +1,32 @@
 """Loopback-only operator UI. Do not expose to a network."""
-import secrets, json, sqlite3
+import re, secrets, json, sqlite3
 from importlib.resources import files
 from fastapi import FastAPI, Request, HTTPException
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse
 from starlette.concurrency import run_in_threadpool
 from .capture import MAX_BYTES,InputError,load_bytes
-from .core import Store,export_csv
+from .core import Store,NotFound,export_csv
 
 MAX_JSON=64*1024
+# Validate the raw Host header, not the reconstructed request.url (which a non-'/' request-target can rewrite).
+LOCAL_HOST=re.compile(r'(?:127\.0\.0\.1|localhost|\[::1\])(?::[0-9]{1,5})?',re.IGNORECASE)
 
 def create_app(store:Store):
     app=FastAPI(title='CORNSWEET',docs_url=None,redoc_url=None,openapi_url=None);token=secrets.token_urlsafe(32)
     @app.middleware('http')
     async def local_only(request,call_next):
-        host=request.url.hostname
-        if host not in ('127.0.0.1','localhost','::1','testserver'):
+        host=request.headers.get('host','')
+        if not LOCAL_HOST.fullmatch(host) or not request.scope.get('path','').startswith('/'):
             return JSONResponse({'detail':'Loopback only'},status_code=403)
         if request.method not in ('GET','HEAD'):
             origin=request.headers.get('origin')
-            if (origin and origin!=str(request.base_url).rstrip('/')) or not secrets.compare_digest(request.headers.get('x-cornsweet-token',''),token):
+            if (origin and origin!='http://'+host.lower()) or not secrets.compare_digest(request.headers.get('x-cornsweet-token',''),token):
                 return JSONResponse({'detail':'Invalid local request token or origin'},status_code=403)
         response=await call_next(request)
         response.headers['X-Content-Type-Options']='nosniff';response.headers['X-Frame-Options']='DENY';response.headers['Cache-Control']='no-store';response.headers['Referrer-Policy']='no-referrer';response.headers['Content-Security-Policy']="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
         return response
     @app.exception_handler(InputError)
-    async def invalid(request,exc):return JSONResponse({'detail':str(exc)},status_code=400)
+    async def invalid(request,exc):return JSONResponse({'detail':str(exc)},status_code=404 if isinstance(exc,NotFound) else 400)
     @app.exception_handler(ValueError)
     async def invalid_value(request,exc):return JSONResponse({'detail':'Invalid input'},status_code=400)
     async def bounded(request,limit):
@@ -39,7 +41,7 @@ def create_app(store:Store):
         if not isinstance(v,dict):raise HTTPException(400,'Expected object')
         return v
     @app.get('/',response_class=HTMLResponse)
-    def home():return files('cornsweet').joinpath('ui.html').read_text().replace('__LOCAL_TOKEN__',token)
+    def home():return files('cornsweet').joinpath('ui.html').read_text(encoding='utf-8').replace('__LOCAL_TOKEN__',token)
     @app.get('/healthz')
     def health():
         try:

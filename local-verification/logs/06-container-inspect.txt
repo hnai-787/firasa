@@ -1,0 +1,113 @@
+== image ids
+release id=sha256:817fdb3b1824c2281562641165d17add840175baf2191310eb1df8c6f0d6a17b arch=amd64 os=linux size=199673895 user=10001:10001 entrypoint=[python -m cornsweet] cmd=[--db /data/cornsweet.sqlite3 serve --host 0.0.0.0 --port 8765]
+test id=sha256:3e66da31635e52082d68727dff893f8f3d8760c340f81672c4cf9abbedfbe3db size=221275663
+IMAGE                    ID             DISK USAGE   CONTENT SIZE   EXTRA
+cornsweet:0.1.0-docker   817fdb3b1824        200MB         48.5MB   U    
+cornsweet:0.1.0-test     3e66da31635e        221MB         53.2MB        
+== healthcheck
+{"Test":["CMD","python","-c","import urllib.request; r=urllib.request.urlopen('http://127.0.0.1:8765/healthz', timeout=3); assert r.status == 200"],"Interval":30000000000,"Timeout":5000000000,"StartPeriod":15000000000,"Retries":3}
+== container hostconfig
+Privileged=false ReadonlyRootfs=true CapDrop=[ALL] CapAdd=[] SecurityOpt=[no-new-privileges:true] NetworkMode=cornsweet-qa_default Init=true Devices=[] PidMode= IpcMode=private Tmpfs=map[/tmp:rw,noexec,nosuid,nodev,size=64m] Ports={"8765/tcp":[{"HostIp":"127.0.0.1","HostPort":"8765"}]} Memory=0 PidsLimit=<nil>
+== mounts
+[{"Type":"volume","Name":"cornsweet-qa_workspace","Source":"/var/lib/docker/volumes/cornsweet-qa_workspace/_data","Destination":"/data","Driver":"local","Mode":"rw","RW":true,"Propagation":""}]
+== in-container identity
+uid=10001(cornsweet) gid=10001(cornsweet) groups=10001(cornsweet)
+CapInh:	0000000000000000
+CapPrm:	0000000000000000
+CapEff:	0000000000000000
+CapBnd:	0000000000000000
+CapAmb:	0000000000000000
+NoNewPrivs:	1
+Seccomp:	2
+
+CapEff:	0000000000000000
+CapBnd:	0000000000000000
+NoNewPrivs:	1
+== filesystem
+touch: cannot touch '/app/x': Read-only file system
+touch: cannot touch '/usr/x': Read-only file system
+/data writable
+/tmp writable
+/app:
+total 20
+drwxr-xr-x 1 root root 4096 Dec 10 13:36 .
+drwxr-xr-x 1 root root 4096 Dec 10 13:36 ..
+drwxr-xr-x 2 root root 4096 Dec 10 13:12 examples
+drwxr-xr-x 2 root root 4096 Dec 10 13:09 fixtures
+-rwxr-xr-x 1 root root  174 Dec 10 13:11 requirements-docker.txt
+
+/data:
+total 52
+drwxr-x--- 2 cornsweet cornsweet  4096 Dec 10 13:37 .
+drwxr-xr-x 1 root      root       4096 Dec 10 13:36 ..
+-rw-r--r-- 1 cornsweet cornsweet 45056 Dec 10 13:36 cornsweet.sqlite3
+cornsweet:cornsweet 750 /data
+overlay on / type overlay (ro,relatime,lowerdir=/var/lib/desktop-containerd/daemon/io.containerd.snapshotter.v1.overlayfs/snapshots/1449/fs:/var/lib/desktop-containerd/daemon/io.containerd.snapshotter.v1.overlayfs/snapshots/1442/fs:/var/lib/desktop-containerd/daemon/io.containerd.snapshotter.v1.overlayfs/snapshots/1441/fs:/var/lib/desktop-containerd/daemon/io.containerd.snapshotter.v1.overlayfs/snapshots/1440/fs:/var/lib/desktop-containerd/daemon/io.containerd.snapshotter.v1.overlayfs/snapshots/1439/fs:/var/lib/desktop-containerd/daemon/io.containerd.snapshotter.v1.overlayfs/snapshots/1438/fs:/var/lib/desktop-containerd/daemon/io.containerd.snapshotter.v1.overlayfs/snapshots/1437/fs:/var/lib/desktop-containerd/daemon/io.containerd.snapshotter.v1.overlayfs/snapshots/1436/fs:/var/lib/desktop-containerd/daemon/io.containerd.snapshotter.v1.overlayfs/snapshots/1435/fs:/var/lib/desktop-containerd/daemon/io.containerd.snapshotter.v1.overlayfs/snapshots/1434/fs:/var/lib/desktop-containerd/daemon/io.containerd.snapshotter.v1.overlayfs/snapshots/1433/fs:/var/lib/desktop-containerd/daemon/io.containerd.snapshotter.v1.overlayfs/snapshots/1432/fs:/var/lib/desktop-containerd/daemon/io.containerd.snapshotter.v1.overlayfs/snapshots/1431/fs:/var/lib/desktop-containerd/daemon/io.containerd.snapshotter.v1.overlayfs/snapshots/627/fs,upperdir=/var/lib/desktop-containerd/daemon/io.containerd.snapshotter.v1.overlayfs/snapshots/1450/fs,workdir=/var/lib/desktop-containerd/daemon/io.containerd.snapshotter.v1.overlayfs/snapshots/1450/work)
+/dev/sdd on /data type ext4 (rw,relatime)
+tmpfs on /tmp type tmpfs (rw,nosuid,nodev,noexec,relatime,size=65536k)
+== python/pkgs
+Python 3.13.18
+Package           Version
+----------------- -------
+annotated-doc     0.0.7
+annotated-types   0.8.0
+anyio             4.16.0
+click             8.5.1
+cornsweet         0.1.0
+fastapi           0.128.2
+h11               0.16.0
+idna              3.21
+pip               26.2.2
+pydantic          2.14.4
+pydantic_core     2.50.5
+starlette         0.50.0
+typing_extensions 4.16.0
+typing-inspection 0.4.5
+uvicorn           0.48.0
+WARNING: The directory '/home/cornsweet/.cache/pip' or its parent directory is not owned or is not writable by the current user. The cache has been disabled. Check the permissions and owner of that directory. If executing pip with sudo, you should use sudo's -H flag.
+No broken requirements found.
+/usr/local/lib/python3.13/site-packages/cornsweet/__init__.py 0.1.0
+ui.html bytes 15327
+== locale
+LANG=C.UTF-8
+UTF-8 0
+== image contents
+/app
+/app/examples
+/app/examples/docker-host-test-results.txt
+/app/examples/network.json
+/app/examples/profile.json
+/app/examples/synthetic-evaluation.json
+/app/examples/synthetic-finding.json
+/app/examples/synthetic-replay.json
+/app/examples/test-results.txt
+/app/fixtures
+/app/fixtures/C0.json
+/app/fixtures/C1.json
+/app/fixtures/C2.json
+/app/fixtures/C3.json
+/app/fixtures/C4.json
+/app/fixtures/C5.json
+/app/fixtures/C6.json
+/app/fixtures/manifest.json
+/app/requirements-docker.txt
+/data
+/data/cornsweet.sqlite3
+/home/cornsweet
+/home/cornsweet/.bash_logout
+/home/cornsweet/.bashrc
+/home/cornsweet/.profile
+/usr/local/lib/python3.13/site-packages/pip/_vendor/certifi/cacert.pem
+/usr/lib/ssl/cert.pem
+/etc/ssl/certs/Secure_Global_CA.pem
+/etc/ssl/certs/COMODO_Certification_Authority.pem
+/etc/ssl/certs/TunTrust_Root_CA.pem
+/etc/ssl/certs/Certainly_Root_R1.pem
+/etc/ssl/certs/SSL.com_EV_Root_Certification_Authority_ECC.pem
+/etc/ssl/certs/Go_Daddy_Root_Certificate_Authority_-_G2.pem
+/etc/ssl/certs/TrustAsia_Global_Root_CA_G3.pem
+/etc/ssl/certs/ISRG_Root_X1.pem
+== host port
+  TCP    127.0.0.1:8765         0.0.0.0:0              LISTENING       6556
+  TCP    127.0.0.1:9644         127.0.0.1:8765         TIME_WAIT       0
+  TCP    127.0.0.1:55680        127.0.0.1:8765         TIME_WAIT       0

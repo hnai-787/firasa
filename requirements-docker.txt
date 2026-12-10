@@ -1,4 +1,6 @@
-# Direct runtime versions used in the prior verified environment.
+# Direct runtime versions verified in independent local acceptance (local-verification/REPORT.md).
 # Not a full transitive lock; resolve and review during local image build.
-fastapi==0.128.2
+fastapi==0.166.0
+# Explicit pin: Starlette <1.3.1 has PYSEC-2026-161/-248/-249/-2280/-2281 (see local-verification/REPORT.md).
+starlette==1.10.0
 uvicorn==0.48.0

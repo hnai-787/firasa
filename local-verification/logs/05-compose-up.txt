@@ -1,0 +1,83 @@
+ Image cornsweet:0.1.0-docker Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 602B done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 1.54kB 0.0s done
+#2 DONE 0.0s
+
+#3 resolve image config for docker-image://docker.io/docker/dockerfile:1
+#3 DONE 1.3s
+
+#4 docker-image://docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
+#4 resolve docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183 0.0s done
+#4 CACHED
+
+#5 [internal] load metadata for docker.io/library/python:3.13-slim
+#5 DONE 0.8s
+
+#6 [internal] load .dockerignore
+#6 transferring context: 297B 0.0s done
+#6 DONE 0.0s
+
+#7 [internal] load build context
+#7 transferring context: 1.15kB 0.0s done
+#7 DONE 0.0s
+
+#8 [runtime  1/10] FROM docker.io/library/python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
+#8 resolve docker.io/library/python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7 0.1s done
+#8 DONE 0.1s
+
+#9 [runtime  4/10] COPY requirements-docker.txt ./
+#9 CACHED
+
+#10 [runtime  6/10] COPY pyproject.toml ./
+#10 CACHED
+
+#11 [runtime  5/10] RUN python -m pip install --no-cache-dir -r requirements-docker.txt
+#11 CACHED
+
+#12 [runtime  7/10] COPY cornsweet/ ./cornsweet/
+#12 CACHED
+
+#13 [runtime  9/10] COPY examples/ ./examples/
+#13 CACHED
+
+#14 [runtime  2/10] WORKDIR /app
+#14 CACHED
+
+#15 [runtime  3/10] RUN groupadd --gid 10001 cornsweet     && useradd --uid 10001 --gid 10001 --create-home --shell /usr/sbin/nologin cornsweet     && install -d -m 0750 -o cornsweet -g cornsweet /data
+#15 CACHED
+
+#16 [runtime  8/10] RUN python -m pip install --no-cache-dir --no-deps .     && rm -rf /app/build /app/cornsweet.egg-info /app/cornsweet /app/pyproject.toml
+#16 CACHED
+
+#17 [runtime 10/10] COPY fixtures/ ./fixtures/
+#17 CACHED
+
+#18 exporting to image
+#18 exporting layers 0.0s done
+#18 exporting manifest sha256:14bda2491745417dce17c1fb196be898bb04c6f2970061930a6f85420b30a48d 0.0s done
+#18 exporting config sha256:80c41e216978858b30822fb3722bf8bec61769ec091348c3af8811d426896af4 0.0s done
+#18 exporting attestation manifest sha256:a6f80ac30fc9e4f044cd3fbedc680ae2f0857dfe8ab7c9516a96fa31d31e7b13 0.0s done
+#18 exporting manifest list sha256:817fdb3b1824c2281562641165d17add840175baf2191310eb1df8c6f0d6a17b 0.0s done
+#18 naming to docker.io/library/cornsweet:0.1.0-docker done
+#18 unpacking to docker.io/library/cornsweet:0.1.0-docker 0.0s done
+#18 DONE 0.2s
+
+#19 resolving provenance for metadata file
+#19 DONE 0.1s
+ Image cornsweet:0.1.0-docker Built 
+ Network cornsweet-qa_default Creating 
+ Volume cornsweet-qa_workspace Creating 
+ Volume cornsweet-qa_workspace Creating 
+ Network cornsweet-qa_default Creating 
+ Volume cornsweet-qa_workspace Created 
+ Volume cornsweet-qa_workspace Created 
+ Network cornsweet-qa_default Created 
+ Network cornsweet-qa_default Created 
+ Container cornsweet-qa-cornsweet-1 Creating 
+ Container cornsweet-qa-cornsweet-1 Created 
+ Container cornsweet-qa-cornsweet-1 Starting 
+ Container cornsweet-qa-cornsweet-1 Started 

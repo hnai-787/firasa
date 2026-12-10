@@ -1,0 +1,28 @@
+run 1 C0: verdicts=['consistent', 'consistent'] expected=['consistent', 'consistent'] counts={'consistent': 2, 'inconclusive': 0, 'suspicious': 0} cov=unknown
+   reasons=[['PROFILE_MATCH:profile'], ['PROFILE_MATCH:profile']]
+   checks={'verdicts': True, 'provenance': True, 'replay': True, 'json_hash': True, 'json_disposition': True, 'csv_rows': True, 'csv_type': True}
+run 2 C1: verdicts=['consistent'] expected=['consistent'] counts={'consistent': 1, 'inconclusive': 0, 'suspicious': 0} cov=unknown
+   reasons=[['PROFILE_MATCH:profile']]
+   checks={'verdicts': True, 'provenance': True, 'replay': True, 'json_hash': True, 'json_disposition': True, 'csv_rows': True, 'csv_type': True}
+run 3 C2: verdicts=['suspicious'] expected=['suspicious'] counts={'consistent': 0, 'inconclusive': 0, 'suspicious': 1} cov=unknown
+   reasons=[['UNREGISTERED_IDENTITY:bssid']]
+   checks={'verdicts': True, 'provenance': True, 'replay': True, 'json_hash': True, 'json_disposition': True, 'csv_rows': True, 'csv_type': True}
+run 4 C3: verdicts=['suspicious'] expected=['suspicious'] counts={'consistent': 0, 'inconclusive': 0, 'suspicious': 1} cov=unknown
+   reasons=[['CONFLICTING_OBSERVATIONS:pmf', 'PROFILE_DIFFERENCE:pmf']]
+   checks={'verdicts': True, 'provenance': True, 'replay': True, 'json_hash': True, 'json_disposition': True, 'csv_rows': True, 'csv_type': True}
+run 5 C4: verdicts=['suspicious'] expected=['suspicious'] counts={'consistent': 0, 'inconclusive': 0, 'suspicious': 1} cov=unknown
+   reasons=[['PROFILE_DIFFERENCE:pmf', 'PROFILE_DIFFERENCE:security']]
+   checks={'verdicts': True, 'provenance': True, 'replay': True, 'json_hash': True, 'json_disposition': True, 'csv_rows': True, 'csv_type': True}
+run 6 C5: verdicts=['consistent'] expected=['consistent'] counts={'consistent': 1, 'inconclusive': 0, 'suspicious': 0} cov=unknown
+   reasons=[['PROFILE_MATCH:profile']]
+   checks={'verdicts': True, 'provenance': True, 'replay': True, 'json_hash': True, 'json_disposition': True, 'csv_rows': True, 'csv_type': True}
+run 7 C6: verdicts=['inconclusive'] expected=['inconclusive'] counts={'consistent': 0, 'inconclusive': 1, 'suspicious': 0} cov=unknown
+   reasons=[['LIMITED_OBSERVATIONS:quality', 'MISSING_FIELDS:quality']]
+   checks={'verdicts': True, 'provenance': True, 'replay': True, 'json_hash': True, 'json_disposition': True, 'csv_rows': True, 'csv_type': True}
+candidates after synthetic demo: []
+ALL_OK
+provenance: synthetic
+warning: Session-level smoke/feasibility metrics, not event-level validation or statistical non-inf
+allowlist {'tp': 1, 'fp': 0, 'fn_including_abstentions': 3, 'recall': 0.25, 'precision': 1.0, 'inconclusive_rate': 0.0, 'false_alert_sessions_per_authorized_ap_hour': None} [('C0', 'consistent'), ('C1', 'consistent'), ('C2', 'suspicious'), ('C3', 'consistent'), ('C4', 'consistent'), ('C5', 'consistent'), ('C6', 'consistent')]
+fixed_profile {'tp': 3, 'fp': 0, 'fn_including_abstentions': 1, 'recall': 0.75, 'precision': 1.0, 'inconclusive_rate': 0.2857142857142857, 'false_alert_sessions_per_authorized_ap_hour': None} [('C0', 'consistent'), ('C1', 'inconclusive'), ('C2', 'suspicious'), ('C3', 'suspicious'), ('C4', 'suspicious'), ('C5', 'consistent'), ('C6', 'inconclusive')]
+cornsweet {'tp': 3, 'fp': 0, 'fn_including_abstentions': 1, 'recall': 0.75, 'precision': 1.0, 'inconclusive_rate': 0.14285714285714285, 'false_alert_sessions_per_authorized_ap_hour': None} [('C0', 'consistent'), ('C1', 'consistent'), ('C2', 'suspicious'), ('C3', 'suspicious'), ('C4', 'suspicious'), ('C5', 'consistent'), ('C6', 'inconclusive')]

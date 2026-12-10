@@ -7,6 +7,7 @@ from . import __version__
 
 POLICY = {'version':'1','window_seconds':30,'minimum_observations':2}
 FIELDS=('security','pmf','protocol','channel','beacon_interval')
+class NotFound(InputError): pass
 
 def canonical(v): return json.dumps(v,sort_keys=True,separators=(',',':'),ensure_ascii=True,allow_nan=False)
 def digest(v): return hashlib.sha256(canonical(v).encode()).hexdigest()
@@ -99,7 +100,7 @@ class Store:
         with self.db() as c:return [dict(r) for r in c.execute('SELECT id,sha,name,provenance,created,output_hash FROM runs ORDER BY id DESC LIMIT 200')]
     def run(self,rid):
         with self.db() as c:r=c.execute('SELECT * FROM runs WHERE id=?',(rid,)).fetchone()
-        if r is None: raise InputError('Run not found')
+        if r is None: raise NotFound('Run not found')
         out=dict(r)
         for k in ('input','snapshot','output'):out[k]=json.loads(out[k])
         return out

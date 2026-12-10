@@ -15,7 +15,7 @@ docker compose up --build -d
 docker compose ps
 ```
 
-Open **http://127.0.0.1:8765/** once healthy. The operational database starts empty and persists in a named volume. See [Docker deployment](docs/DOCKER.md) for a separate synthetic demo workspace, test image, security boundaries and troubleshooting. The container does not implement wireless radio access. Docker configuration is supplied but image build and lifecycle still require local verification; see [Claude Code acceptance prompt](docs/CLAUDE_LOCAL_VALIDATION.md).
+Open **http://127.0.0.1:8765/** once healthy. The operational database starts empty and persists in a named volume. See [Docker deployment](docs/DOCKER.md) for a separate synthetic demo workspace, test image, security boundaries and troubleshooting. The container does not implement wireless radio access. The image build, Compose lifecycle, persistence and browser workflow were independently verified on Docker Desktop 29.9.2 (Linux containers, x86_64); see [local verification report](local-verification/REPORT.md).
 
 ## Quick start (Windows, Linux, macOS)
 

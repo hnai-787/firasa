@@ -1,0 +1,237 @@
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 1.54kB 0.1s done
+#1 DONE 0.2s
+
+#2 resolve image config for docker-image://docker.io/docker/dockerfile:1
+#2 DONE 12.5s
+
+#3 docker-image://docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
+#3 resolve docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183 0.0s done
+#3 DONE 0.2s
+
+#3 docker-image://docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
+#3 sha256:03f648a05b5780c2a0e4b43c93eb1838c6b9b32131b25f4199f42a788d106315 0B / 15.19MB 0.2s
+#3 sha256:03f648a05b5780c2a0e4b43c93eb1838c6b9b32131b25f4199f42a788d106315 0B / 15.19MB 5.3s
+#3 sha256:03f648a05b5780c2a0e4b43c93eb1838c6b9b32131b25f4199f42a788d106315 0B / 15.19MB 10.4s
+#3 sha256:03f648a05b5780c2a0e4b43c93eb1838c6b9b32131b25f4199f42a788d106315 1.05MB / 15.19MB 12.9s
+#3 sha256:03f648a05b5780c2a0e4b43c93eb1838c6b9b32131b25f4199f42a788d106315 1.05MB / 15.19MB 18.0s
+#3 sha256:03f648a05b5780c2a0e4b43c93eb1838c6b9b32131b25f4199f42a788d106315 1.05MB / 15.19MB 23.1s
+#3 sha256:03f648a05b5780c2a0e4b43c93eb1838c6b9b32131b25f4199f42a788d106315 2.10MB / 15.19MB 24.6s
+#3 sha256:03f648a05b5780c2a0e4b43c93eb1838c6b9b32131b25f4199f42a788d106315 3.15MB / 15.19MB 29.2s
+#3 sha256:03f648a05b5780c2a0e4b43c93eb1838c6b9b32131b25f4199f42a788d106315 4.19MB / 15.19MB 33.1s
+#3 sha256:03f648a05b5780c2a0e4b43c93eb1838c6b9b32131b25f4199f42a788d106315 5.24MB / 15.19MB 36.7s
+#3 sha256:03f648a05b5780c2a0e4b43c93eb1838c6b9b32131b25f4199f42a788d106315 6.29MB / 15.19MB 40.2s
+#3 sha256:03f648a05b5780c2a0e4b43c93eb1838c6b9b32131b25f4199f42a788d106315 7.34MB / 15.19MB 44.1s
+#3 sha256:03f648a05b5780c2a0e4b43c93eb1838c6b9b32131b25f4199f42a788d106315 8.39MB / 15.19MB 48.7s
+#3 sha256:03f648a05b5780c2a0e4b43c93eb1838c6b9b32131b25f4199f42a788d106315 8.39MB / 15.19MB 53.8s
+#3 sha256:03f648a05b5780c2a0e4b43c93eb1838c6b9b32131b25f4199f42a788d106315 9.44MB / 15.19MB 54.4s
+#3 sha256:03f648a05b5780c2a0e4b43c93eb1838c6b9b32131b25f4199f42a788d106315 9.44MB / 15.19MB 59.5s
+#3 sha256:03f648a05b5780c2a0e4b43c93eb1838c6b9b32131b25f4199f42a788d106315 10.49MB / 15.19MB 61.2s
+#3 sha256:03f648a05b5780c2a0e4b43c93eb1838c6b9b32131b25f4199f42a788d106315 10.49MB / 15.19MB 66.3s
+#3 sha256:03f648a05b5780c2a0e4b43c93eb1838c6b9b32131b25f4199f42a788d106315 11.53MB / 15.19MB 67.5s
+#3 sha256:03f648a05b5780c2a0e4b43c93eb1838c6b9b32131b25f4199f42a788d106315 12.58MB / 15.19MB 70.3s
+#3 sha256:03f648a05b5780c2a0e4b43c93eb1838c6b9b32131b25f4199f42a788d106315 13.63MB / 15.19MB 72.9s
+#3 sha256:03f648a05b5780c2a0e4b43c93eb1838c6b9b32131b25f4199f42a788d106315 14.68MB / 15.19MB 76.5s
+#3 sha256:03f648a05b5780c2a0e4b43c93eb1838c6b9b32131b25f4199f42a788d106315 15.19MB / 15.19MB 78.8s done
+#3 extracting sha256:03f648a05b5780c2a0e4b43c93eb1838c6b9b32131b25f4199f42a788d106315
+#3 extracting sha256:03f648a05b5780c2a0e4b43c93eb1838c6b9b32131b25f4199f42a788d106315 0.4s done
+#3 DONE 79.4s
+
+#4 [internal] load metadata for docker.io/library/python:3.13-slim
+#4 DONE 14.4s
+
+#5 [internal] load .dockerignore
+#5 transferring context: 297B 0.0s done
+#5 DONE 0.0s
+
+#6 [internal] load build context
+#6 transferring context: 98.42kB 0.1s done
+#6 DONE 0.1s
+
+#7 [runtime  1/10] FROM docker.io/library/python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
+#7 resolve docker.io/library/python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
+#7 resolve docker.io/library/python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7 5.9s done
+#7 DONE 5.9s
+
+#7 [runtime  1/10] FROM docker.io/library/python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
+#7 DONE 6.0s
+
+#7 [runtime  1/10] FROM docker.io/library/python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
+#7 sha256:c088b11f575c53e71a48f8de0cfa600db1494dca79ea344a688fef8f5db5adde 0B / 248B 0.2s
+#7 sha256:3b257888febeb496f2539820ae69d5eb2e09f90322d9aba63200a05876f73593 0B / 11.92MB 0.2s
+#7 sha256:0a69011ed158588d2bf9488e89d3d989cc15d52fd68278803ba5dc62d6497a9a 0B / 1.29MB 0.2s
+#7 sha256:c088b11f575c53e71a48f8de0cfa600db1494dca79ea344a688fef8f5db5adde 248B / 248B 0.9s done
+#7 sha256:3b257888febeb496f2539820ae69d5eb2e09f90322d9aba63200a05876f73593 0B / 11.92MB 5.3s
+#7 sha256:0a69011ed158588d2bf9488e89d3d989cc15d52fd68278803ba5dc62d6497a9a 0B / 1.29MB 5.3s
+#7 sha256:3b257888febeb496f2539820ae69d5eb2e09f90322d9aba63200a05876f73593 1.05MB / 11.92MB 7.1s
+#7 sha256:0a69011ed158588d2bf9488e89d3d989cc15d52fd68278803ba5dc62d6497a9a 1.05MB / 1.29MB 8.5s
+#7 sha256:0a69011ed158588d2bf9488e89d3d989cc15d52fd68278803ba5dc62d6497a9a 1.29MB / 1.29MB 10.1s done
+#7 extracting sha256:0a69011ed158588d2bf9488e89d3d989cc15d52fd68278803ba5dc62d6497a9a
+#7 extracting sha256:0a69011ed158588d2bf9488e89d3d989cc15d52fd68278803ba5dc62d6497a9a 0.5s done
+#7 sha256:3b257888febeb496f2539820ae69d5eb2e09f90322d9aba63200a05876f73593 1.05MB / 11.92MB 12.1s
+#7 sha256:3b257888febeb496f2539820ae69d5eb2e09f90322d9aba63200a05876f73593 2.10MB / 11.92MB 16.5s
+#7 sha256:3b257888febeb496f2539820ae69d5eb2e09f90322d9aba63200a05876f73593 3.15MB / 11.92MB 19.3s
+#7 sha256:3b257888febeb496f2539820ae69d5eb2e09f90322d9aba63200a05876f73593 4.19MB / 11.92MB 22.2s
+#7 sha256:3b257888febeb496f2539820ae69d5eb2e09f90322d9aba63200a05876f73593 5.24MB / 11.92MB 24.6s
+#7 sha256:3b257888febeb496f2539820ae69d5eb2e09f90322d9aba63200a05876f73593 6.29MB / 11.92MB 28.0s
+#7 sha256:3b257888febeb496f2539820ae69d5eb2e09f90322d9aba63200a05876f73593 7.34MB / 11.92MB 31.8s
+#7 sha256:3b257888febeb496f2539820ae69d5eb2e09f90322d9aba63200a05876f73593 8.39MB / 11.92MB 34.6s
+#7 sha256:3b257888febeb496f2539820ae69d5eb2e09f90322d9aba63200a05876f73593 9.44MB / 11.92MB 36.3s
+#7 sha256:3b257888febeb496f2539820ae69d5eb2e09f90322d9aba63200a05876f73593 10.49MB / 11.92MB 38.2s
+#7 sha256:3b257888febeb496f2539820ae69d5eb2e09f90322d9aba63200a05876f73593 11.53MB / 11.92MB 39.4s
+#7 sha256:3b257888febeb496f2539820ae69d5eb2e09f90322d9aba63200a05876f73593 11.92MB / 11.92MB 39.6s done
+#7 extracting sha256:3b257888febeb496f2539820ae69d5eb2e09f90322d9aba63200a05876f73593
+#7 extracting sha256:3b257888febeb496f2539820ae69d5eb2e09f90322d9aba63200a05876f73593 1.4s done
+#7 DONE 47.1s
+
+#7 [runtime  1/10] FROM docker.io/library/python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
+#7 extracting sha256:c088b11f575c53e71a48f8de0cfa600db1494dca79ea344a688fef8f5db5adde 0.0s done
+#7 DONE 47.1s
+
+#8 [runtime  2/10] WORKDIR /app
+#8 DONE 0.5s
+
+#9 [runtime  3/10] RUN groupadd --gid 10001 cornsweet     && useradd --uid 10001 --gid 10001 --create-home --shell /usr/sbin/nologin cornsweet     && install -d -m 0750 -o cornsweet -g cornsweet /data
+#9 DONE 0.8s
+
+#10 [runtime  4/10] COPY requirements-docker.txt ./
+#10 DONE 0.1s
+
+#11 [runtime  5/10] RUN python -m pip install --no-cache-dir -r requirements-docker.txt
+#11 4.559 Collecting fastapi==0.128.2 (from -r requirements-docker.txt (line 3))
+#11 5.541   Downloading fastapi-0.128.2-py3-none-any.whl.metadata (30 kB)
+#11 6.124 Collecting uvicorn==0.48.0 (from -r requirements-docker.txt (line 4))
+#11 6.307   Downloading uvicorn-0.48.0-py3-none-any.whl.metadata (6.7 kB)
+#11 6.649 Collecting starlette<0.51.0,>=0.40.0 (from fastapi==0.128.2->-r requirements-docker.txt (line 3))
+#11 6.829   Downloading starlette-0.50.0-py3-none-any.whl.metadata (6.3 kB)
+#11 7.626 Collecting pydantic>=2.7.0 (from fastapi==0.128.2->-r requirements-docker.txt (line 3))
+#11 7.798   Downloading pydantic-2.14.4-py3-none-any.whl.metadata (143 kB)
+#11 8.698 Collecting typing-extensions>=4.8.0 (from fastapi==0.128.2->-r requirements-docker.txt (line 3))
+#11 8.945   Downloading typing_extensions-4.16.0-py3-none-any.whl.metadata (3.3 kB)
+#11 9.789 Collecting typing-inspection>=0.4.2 (from fastapi==0.128.2->-r requirements-docker.txt (line 3))
+#11 9.977   Downloading typing_inspection-0.4.5-py3-none-any.whl.metadata (2.6 kB)
+#11 10.25 Collecting annotated-doc>=0.0.2 (from fastapi==0.128.2->-r requirements-docker.txt (line 3))
+#11 10.43   Downloading annotated_doc-0.0.7-py3-none-any.whl.metadata (6.4 kB)
+#11 10.76 Collecting click>=7.0 (from uvicorn==0.48.0->-r requirements-docker.txt (line 4))
+#11 10.95   Downloading click-8.5.1-py3-none-any.whl.metadata (2.6 kB)
+#11 11.21 Collecting h11>=0.8 (from uvicorn==0.48.0->-r requirements-docker.txt (line 4))
+#11 11.39   Downloading h11-0.16.0-py3-none-any.whl.metadata (8.3 kB)
+#11 11.68 Collecting anyio<5,>=3.6.2 (from starlette<0.51.0,>=0.40.0->fastapi==0.128.2->-r requirements-docker.txt (line 3))
+#11 11.86   Downloading anyio-4.16.0-py3-none-any.whl.metadata (4.7 kB)
+#11 12.17 Collecting idna>=2.8 (from anyio<5,>=3.6.2->starlette<0.51.0,>=0.40.0->fastapi==0.128.2->-r requirements-docker.txt (line 3))
+#11 12.36   Downloading idna-3.21-py3-none-any.whl.metadata (7.2 kB)
+#11 12.63 Collecting annotated-types>=0.6.0 (from pydantic>=2.7.0->fastapi==0.128.2->-r requirements-docker.txt (line 3))
+#11 12.82   Downloading annotated_types-0.8.0-py3-none-any.whl.metadata (15 kB)
+#11 17.44 Collecting pydantic-core==2.50.5 (from pydantic>=2.7.0->fastapi==0.128.2->-r requirements-docker.txt (line 3))
+#11 17.61   Downloading pydantic_core-2.50.5-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (6.6 kB)
+#11 17.86 Downloading fastapi-0.128.2-py3-none-any.whl (104 kB)
+#11 18.48 Downloading uvicorn-0.48.0-py3-none-any.whl (71 kB)
+#11 19.53 Downloading starlette-0.50.0-py3-none-any.whl (74 kB)
+#11 20.24 Downloading anyio-4.16.0-py3-none-any.whl (134 kB)
+#11 21.68 Downloading annotated_doc-0.0.7-py3-none-any.whl (5.3 kB)
+#11 21.85 Downloading click-8.5.1-py3-none-any.whl (126 kB)
+#11 23.31 Downloading h11-0.16.0-py3-none-any.whl (37 kB)
+#11 23.86 Downloading idna-3.21-py3-none-any.whl (69 kB)
+#11 24.68 Downloading pydantic-2.14.4-py3-none-any.whl (494 kB)
+#11 28.49 Downloading pydantic_core-2.50.5-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (2.3 MB)
+#11 45.97    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.3/2.3 MB 128.3 kB/s  0:00:17
+#11 46.14 Downloading annotated_types-0.8.0-py3-none-any.whl (13 kB)
+#11 46.41 Downloading typing_extensions-4.16.0-py3-none-any.whl (45 kB)
+#11 46.86 Downloading typing_inspection-0.4.5-py3-none-any.whl (14 kB)
+#11 47.45 Installing collected packages: typing-extensions, idna, h11, click, annotated-types, annotated-doc, uvicorn, typing-inspection, pydantic-core, anyio, starlette, pydantic, fastapi
+#11 49.78 
+#11 49.79 Successfully installed annotated-doc-0.0.7 annotated-types-0.8.0 anyio-4.16.0 click-8.5.1 fastapi-0.128.2 h11-0.16.0 idna-3.21 pydantic-2.14.4 pydantic-core-2.50.5 starlette-0.50.0 typing-extensions-4.16.0 typing-inspection-0.4.5 uvicorn-0.48.0
+#11 49.79 WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+#11 DONE 50.2s
+
+#12 [runtime  6/10] COPY pyproject.toml ./
+#12 DONE 0.1s
+
+#13 [runtime  7/10] COPY cornsweet/ ./cornsweet/
+#13 DONE 0.1s
+
+#14 [runtime  8/10] RUN python -m pip install --no-cache-dir --no-deps .     && rm -rf /app/build /app/cornsweet.egg-info /app/cornsweet /app/pyproject.toml
+#14 3.371 Processing ./.
+#14 3.382   Installing build dependencies: started
+#14 10.80   Installing build dependencies: finished with status 'done'
+#14 10.81   Getting requirements to build wheel: started
+#14 12.63   Getting requirements to build wheel: finished with status 'done'
+#14 12.63   Preparing metadata (pyproject.toml): started
+#14 14.61   Preparing metadata (pyproject.toml): finished with status 'done'
+#14 14.63 Building wheels for collected packages: cornsweet
+#14 14.64   Building wheel for cornsweet (pyproject.toml): started
+#14 16.34   Building wheel for cornsweet (pyproject.toml): finished with status 'done'
+#14 16.34   Created wheel for cornsweet: filename=cornsweet-0.1.0-py3-none-any.whl size=25269 sha256=9fe6fc45ac329770926962bfd605e0eb948b8e910be122f709ac40da94a76463
+#14 16.34   Stored in directory: /tmp/pip-ephem-wheel-cache-cv5niyws/wheels/19/62/e5/caf0138816cbbc0c92b8fb19626cf9ac282f22194a65231821
+#14 16.35 Successfully built cornsweet
+#14 16.50 Installing collected packages: cornsweet
+#14 16.56 Successfully installed cornsweet-0.1.0
+#14 16.56 WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+#14 DONE 16.8s
+
+#15 [runtime  9/10] COPY examples/ ./examples/
+#15 DONE 0.1s
+
+#16 [runtime 10/10] COPY fixtures/ ./fixtures/
+#16 DONE 0.1s
+
+#17 [test 1/3] COPY requirements-docker-test.txt ./
+#17 DONE 0.1s
+
+#18 [test 2/3] RUN python -m pip install --no-cache-dir -r requirements-docker-test.txt
+#18 3.845 Collecting httpx==0.28.1 (from -r requirements-docker-test.txt (line 2))
+#18 4.741   Downloading httpx-0.28.1-py3-none-any.whl.metadata (7.1 kB)
+#18 5.290 Collecting pytest==9.0.2 (from -r requirements-docker-test.txt (line 3))
+#18 5.460   Downloading pytest-9.0.2-py3-none-any.whl.metadata (7.6 kB)
+#18 5.500 Requirement already satisfied: anyio in /usr/local/lib/python3.13/site-packages (from httpx==0.28.1->-r requirements-docker-test.txt (line 2)) (4.16.0)
+#18 5.873 Collecting certifi (from httpx==0.28.1->-r requirements-docker-test.txt (line 2))
+#18 6.044   Downloading certifi-2026.11.20-py3-none-any.whl.metadata (2.5 kB)
+#18 6.417 Collecting httpcore==1.* (from httpx==0.28.1->-r requirements-docker-test.txt (line 2))
+#18 6.593   Downloading httpcore-1.0.9-py3-none-any.whl.metadata (21 kB)
+#18 6.648 Requirement already satisfied: idna in /usr/local/lib/python3.13/site-packages (from httpx==0.28.1->-r requirements-docker-test.txt (line 2)) (3.21)
+#18 6.893 Collecting iniconfig>=1.0.1 (from pytest==9.0.2->-r requirements-docker-test.txt (line 3))
+#18 7.058   Downloading iniconfig-2.3.1-py3-none-any.whl.metadata (2.8 kB)
+#18 7.386 Collecting packaging>=22 (from pytest==9.0.2->-r requirements-docker-test.txt (line 3))
+#18 7.567   Downloading packaging-26.4-py3-none-any.whl.metadata (3.5 kB)
+#18 7.867 Collecting pluggy<2,>=1.5 (from pytest==9.0.2->-r requirements-docker-test.txt (line 3))
+#18 8.048   Downloading pluggy-1.7.0-py3-none-any.whl.metadata (5.0 kB)
+#18 8.441 Collecting pygments>=2.7.2 (from pytest==9.0.2->-r requirements-docker-test.txt (line 3))
+#18 8.613   Downloading pygments-2.21.0-py3-none-any.whl.metadata (2.5 kB)
+#18 8.634 Requirement already satisfied: h11>=0.16 in /usr/local/lib/python3.13/site-packages (from httpcore==1.*->httpx==0.28.1->-r requirements-docker-test.txt (line 2)) (0.16.0)
+#18 8.658 Requirement already satisfied: typing_extensions>=4.16.0 in /usr/local/lib/python3.13/site-packages (from anyio->httpx==0.28.1->-r requirements-docker-test.txt (line 2)) (4.16.0)
+#18 8.860 Downloading httpx-0.28.1-py3-none-any.whl (73 kB)
+#18 9.232 Downloading pytest-9.0.2-py3-none-any.whl (374 kB)
+#18 9.756 Downloading httpcore-1.0.9-py3-none-any.whl (78 kB)
+#18 9.959 Downloading pluggy-1.7.0-py3-none-any.whl (27 kB)
+#18 10.15 Downloading iniconfig-2.3.1-py3-none-any.whl (7.6 kB)
+#18 10.32 Downloading packaging-26.4-py3-none-any.whl (140 kB)
+#18 10.88 Downloading pygments-2.21.0-py3-none-any.whl (1.3 MB)
+#18 11.96    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.3/1.3 MB 1.6 MB/s  0:00:01
+#18 12.13 Downloading certifi-2026.11.20-py3-none-any.whl (127 kB)
+#18 12.55 Installing collected packages: pygments, pluggy, packaging, iniconfig, certifi, pytest, httpcore, httpx
+#18 14.84 
+#18 14.85 Successfully installed certifi-2026.11.20 httpcore-1.0.9 httpx-0.28.1 iniconfig-2.3.1 packaging-26.4 pluggy-1.7.0 pygments-2.21.0 pytest-9.0.2
+#18 14.85 WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+#18 DONE 15.3s
+
+#19 [test 3/3] COPY tests/ ./tests/
+#19 DONE 0.1s
+
+#20 exporting to image
+#20 exporting layers
+#20 exporting layers 1.6s done
+#20 exporting manifest sha256:79151f24b14678ff50927502d675cfcb0090024d267d5a097e55f8f7772c69d0 0.0s done
+#20 exporting config sha256:4b79e11834870f7abdf9e19b78159d1b89db81e08348c4379d8a1691650579d6 0.0s done
+#20 exporting attestation manifest sha256:d195b562b0b3b63c374d82211e5b17e09b1927b46c4ae399aa10f3c2ef472823 0.0s done
+#20 exporting manifest list sha256:3e66da31635e52082d68727dff893f8f3d8760c340f81672c4cf9abbedfbe3db 0.0s done
+#20 naming to docker.io/library/cornsweet:0.1.0-test
+#20 naming to docker.io/library/cornsweet:0.1.0-test done
+#20 unpacking to docker.io/library/cornsweet:0.1.0-test
+#20 unpacking to docker.io/library/cornsweet:0.1.0-test 2.6s done
+#20 DONE 4.4s
+
+real	4m5.270s
+user	0m0.200s
+sys	0m0.184s

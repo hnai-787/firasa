@@ -1,0 +1,37 @@
+name: cornsweet-qa
+services:
+  cornsweet:
+    restart: 'no'
+    cap_drop:
+      - ALL
+    image: cornsweet:0.1.0-docker
+    init: true
+    networks:
+      default: null
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 15s
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=64m
+    volumes:
+      - type: volume
+        source: workspace
+        target: /data
+        volume: {}
+    build:
+      context: C:\projects\wireless-security-project\CORNSWEET
+      dockerfile: Dockerfile
+      target: release
+    ports:
+      - mode: ingress
+        host_ip: 127.0.0.1
+        target: 8765
+        published: "8765"
+        protocol: tcp
+networks:
+  default:
+    name: cornsweet-qa_default
+volumes:
+  workspace:
+    name: cornsweet-qa_workspace

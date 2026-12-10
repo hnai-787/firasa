@@ -1,0 +1,4 @@
+'/api/runs'                      Host='evil.example'         -> ('HTTP/1.1 403 Forbidden', b'{"detail":"Loopback only"}')
+'@127.0.0.1/api/runs'            Host='evil.example'         -> ('HTTP/1.1 404 Not Found', b'{"detail":"Not Found"}')
+'@localhost/api/inventory'       Host='evil.example:8765'    -> ('HTTP/1.1 404 Not Found', b'{"detail":"Not Found"}')
+'/healthz'                       Host='127.0.0.1:8765'       -> ('HTTP/1.1 200 OK', b'{"status":"ok"}')

@@ -1,0 +1,103 @@
+== clean DB API
+/healthz -> 200 application/json
+{"status":"ok"}
+/api/runs -> 200 application/json
+[]
+/api/inventory -> 200 application/json
+{"as_of":1796909876.4444978,"groups":[],"profiles":[],"policy":{"version":"1","window_seconds":30,"minimum_observations":2},"engine_version":"0.1.0"}
+/api/candidates -> 200 application/json
+[]
+/ -> 200 text/html; charset=utf-8
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CORNSWEET · Wireless identity</title><style>:root{color-scheme:li
+== localhost host
+200
+== seed demo
+{
+  "provenance": "synthetic",
+  "run_ids": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "note": "Demo fixtures only. No real attack, RF capture or measured performance."
+}
+exit=0
+== demo again (must refuse)
+Error: Demo requires a fresh, separate database
+exit=2
+== runs
+[
+  {
+    "id": 7,
+    "sha": "9e38db7f3aea07547ef105bdd009fe9f00484cf1dddc5dfb2673fd318636e6b5",
+    "name": "C6.json",
+    "provenance": "synthetic",
+    "created": 1796909878.7725053,
+    "output_hash": "7282aa37e4894608ad5ec6e225052ce55c201834a54f21ee20ff7ee59b945143"
+  },
+  {
+    "id": 6,
+    "sha": "114d43df5e05736b988e8d5dbc73aced65239f496fd2407b02dcc1b03e4de29c",
+    "name": "C5.json",
+    "provenance": "synthetic",
+    "created": 1796909878.7556314,
+    "output_hash": "9cbf5a38366338adb81879aa564e797faf4f27474c3b6d7329d8bb297377fe44"
+  },
+  {
+    "id": 5,
+    "sha": "3105faf36481c42347959ae0dde12d1afa8716ef22720c900dcff8e01158e2e3",
+    "name": "C4.json",
+    "provenance": "synthetic",
+    "created": 1796909878.7394316,
+    "output_hash": "a583c587211f6c110291fcba604e15d5af6a429eb6e323bc448b7880b72eb2df"
+  },
+  {
+    "id": 4,
+    "sha": "b81d5e183f0b7ac8a3071baed29497168e06d27401619a427ef479d6db49ef07",
+    "name": "C3.json",
+    "provenance": "synthetic",
+    "created": 1796909878.7263007,
+    "output_hash": "439620a74d081f7b3b1e8265ad8220089ecd31937b6fd976ee6f9d954cbdda58"
+  },
+  {
+    "id": 3,
+    "sha": "b03fe1b4a3ef0815be3175476723a5e0a1cf2143e34d12445ed4d8c506448725",
+    "name": "C2.json",
+    "provenance": "synthetic",
+    "created": 1796909878.708814,
+    "output_hash": "1f42aadf18aacfd9f08de54f5dced44d1e1fd1fb6469683812795289c3b47d4b"
+  },
+  {
+    "id": 2,
+    "sha": "b1f4ef1baa679b399f27ff2249793b78a279d9d1ee0acc18778ad570a9c78c6d",
+    "name": "C1.json",
+    "provenance": "synthetic",
+    "created": 1796909878.6902297,
+    "output_hash": "80f75032a626faecdca5e52a0d62eff91da07512de580994db3f2c90ab1ffc3e"
+  },
+  {
+    "id": 1,
+    "sha": "998099504b8cdcf7755e3b0d0402b3b30a87ac45928b3ce93fa0b9510c3a48be",
+    "name": "C0.json",
+    "provenance": "synthetic",
+    "created": 1796909878.6690757,
+    "output_hash": "e64abbb4689c9fb0a26d235916ff68d75ebcc47e4f48010e45c0171c53cc643e"
+  }
+]
+exit=0
+== replay all
+{"run_id":1,"match":true,"expected":"e64abbb4689c9fb0a26d235916ff68d75ebcc47e4f48010e45c0171c53cc643e","actual":"e64abbb4689c9fb0a26d235916ff68d75ebcc47e4f48010e45c0171c53cc643e"} exit=0
+{"run_id":2,"match":true,"expected":"80f75032a626faecdca5e52a0d62eff91da07512de580994db3f2c90ab1ffc3e","actual":"80f75032a626faecdca5e52a0d62eff91da07512de580994db3f2c90ab1ffc3e"} exit=0
+{"run_id":3,"match":true,"expected":"1f42aadf18aacfd9f08de54f5dced44d1e1fd1fb6469683812795289c3b47d4b","actual":"1f42aadf18aacfd9f08de54f5dced44d1e1fd1fb6469683812795289c3b47d4b"} exit=0
+{"run_id":4,"match":true,"expected":"439620a74d081f7b3b1e8265ad8220089ecd31937b6fd976ee6f9d954cbdda58","actual":"439620a74d081f7b3b1e8265ad8220089ecd31937b6fd976ee6f9d954cbdda58"} exit=0
+{"run_id":5,"match":true,"expected":"a583c587211f6c110291fcba604e15d5af6a429eb6e323bc448b7880b72eb2df","actual":"a583c587211f6c110291fcba604e15d5af6a429eb6e323bc448b7880b72eb2df"} exit=0
+{"run_id":6,"match":true,"expected":"9cbf5a38366338adb81879aa564e797faf4f27474c3b6d7329d8bb297377fe44","actual":"9cbf5a38366338adb81879aa564e797faf4f27474c3b6d7329d8bb297377fe44"} exit=0
+{"run_id":7,"match":true,"expected":"7282aa37e4894608ad5ec6e225052ce55c201834a54f21ee20ff7ee59b945143","actual":"7282aa37e4894608ad5ec6e225052ce55c201834a54f21ee20ff7ee59b945143"} exit=0
+== candidates (expect [])
+[]
+== evaluate
+exit=0

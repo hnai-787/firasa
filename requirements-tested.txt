@@ -1,6 +1,7 @@
 # Direct dependencies actually present in the verification environment.
 # Not a full transitive dependency lock.
-fastapi==0.128.2
+fastapi==0.166.0
+starlette==1.10.0
 uvicorn==0.48.0
 httpx==0.28.1
-pytest==9.0.2
+pytest==9.0.3

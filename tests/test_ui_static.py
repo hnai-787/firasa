@@ -4,7 +4,7 @@ import pytest
 from importlib.resources import files
 from pathlib import Path
 
-UI = files('cornsweet').joinpath('ui.html').read_text(encoding='utf-8')
+UI = files('firasa').joinpath('ui.html').read_text(encoding='utf-8')
 COMPOSE_PATH = Path(__file__).resolve().parent.parent / 'compose.yaml'
 
 
@@ -24,7 +24,7 @@ def test_ui_loads_nothing_remote():
 
 def test_ui_keeps_token_placeholder_and_title():
     assert UI.count('__LOCAL_TOKEN__') == 1
-    assert '<title>CORNSWEET · Wireless identity</title>' in UI
+    assert '<title>FiRasa · Wireless identity</title>' in UI
 
 
 @pytest.mark.skipif(not COMPOSE_PATH.exists(), reason='compose.yaml is not copied into the test image')

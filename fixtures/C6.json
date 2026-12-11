@@ -3,7 +3,7 @@
   "condition": "C6",
   "observations": [
     {
-      "ssid": "CORNSWEET-DEMO",
+      "ssid": "FIRASA-DEMO",
       "bssid": "02:00:00:00:00:01",
       "security": null,
       "pmf": "required",
@@ -16,7 +16,7 @@
       "quality": "partial"
     },
     {
-      "ssid": "CORNSWEET-DEMO",
+      "ssid": "FIRASA-DEMO",
       "bssid": "02:00:00:00:00:01",
       "security": null,
       "pmf": "required",
@@ -29,7 +29,7 @@
       "quality": "partial"
     },
     {
-      "ssid": "CORNSWEET-DEMO",
+      "ssid": "FIRASA-DEMO",
       "bssid": "02:00:00:00:00:01",
       "security": null,
       "pmf": "required",

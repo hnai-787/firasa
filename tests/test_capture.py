@@ -1,7 +1,7 @@
 """Byte fixtures are offline ordinary advertisement parser tests, not transmitted frames."""
 import struct
 import pytest
-from cornsweet.capture import load_bytes,InputError,MAX_BYTES
+from firasa.capture import load_bytes,InputError,MAX_BYTES
 # Minimal ordinary open AP advertisement. No client identifiers or payloads.
 BEACON=bytes.fromhex('80000000ffffffffffff020000000001020000000001000000000000000000006400010000034c4142030106')
 
@@ -37,5 +37,5 @@ def test_limit():
     with pytest.raises(InputError):load_bytes(b'0'*(MAX_BYTES+1),'x.pcap')
 
 def test_rsn_parser():
-    from cornsweet.capture import rsn
+    from firasa.capture import rsn
     assert rsn(bytes.fromhex('0100000fac040100000fac040100000fac08c000'))==('RSN:000fac04:000fac04:000fac08','required')

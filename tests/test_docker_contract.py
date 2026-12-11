@@ -2,9 +2,9 @@
 import sqlite3
 from unittest.mock import patch
 from fastapi.testclient import TestClient
-from cornsweet.cli import main
-from cornsweet.core import Store
-from cornsweet.webapp import create_app
+from firasa.cli import main
+from firasa.core import Store
+from firasa.webapp import create_app
 
 
 def test_health_ready_and_host_restriction(tmp_path):
@@ -36,3 +36,15 @@ def test_explicit_container_bind(tmp_path):
         assert main(['--db', str(tmp_path / 'db.sqlite3'), 'serve', '--host', '0.0.0.0']) == 0
         assert run.call_args.kwargs['host'] == '0.0.0.0'
         assert run.call_args.kwargs['proxy_headers'] is False
+
+
+def test_pre_rename_database_is_opened_not_replaced(tmp_path, capsys):
+    from firasa.cli import resolve_db
+    old = tmp_path / 'cornsweet.sqlite3'
+    Store(old).add_group({'ssid': 'LEGACY', 'complete': False, 'operator': 'test', 'source': 'test', 'effective_at': 1})
+    assert resolve_db(tmp_path / 'firasa.sqlite3') == old
+    assert 'pre-rename' in capsys.readouterr().err
+    assert main(['--db', str(tmp_path / 'firasa.sqlite3'), 'inventory']) == 0
+    assert 'LEGACY' in capsys.readouterr().out and not (tmp_path / 'firasa.sqlite3').exists()
+    (tmp_path / 'new').mkdir()
+    assert resolve_db(tmp_path / 'new' / 'firasa.sqlite3') == tmp_path / 'new' / 'firasa.sqlite3'

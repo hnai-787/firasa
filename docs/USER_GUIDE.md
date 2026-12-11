@@ -42,14 +42,14 @@ For rejection, submit a JSON review through the UI or CLI:
 {"decision":"rejected","operator":"Lab administrator","source":"Change record not authorized"}
 ```
 
-For approval, use `decision: approved`, independent `operator` and `source`, and a full `profile` object with the same identity and independently established expected configuration and effective date. Do not copy a candidate blindly. CLI: `python -m cornsweet --db workspace/lab.sqlite3 review CANDIDATE_ID review.json`. If another applicable version supersedes the candidate, reassess before approving. Synthetic input deliberately cannot create operational candidates; test that workflow with approved actual records only. Review form currently uses JSON to make complete profile input explicit.
+For approval, use `decision: approved`, independent `operator` and `source`, and a full `profile` object with the same identity and independently established expected configuration and effective date. Do not copy a candidate blindly. CLI: `python -m firasa --db workspace/lab.sqlite3 review CANDIDATE_ID review.json`. If another applicable version supersedes the candidate, reassess before approving. Synthetic input deliberately cannot create operational candidates; test that workflow with approved actual records only. Review form currently uses JSON to make complete profile input explicit.
 
 ## 5. Export and replay
 
 ```sh
-python -m cornsweet --db workspace/lab.sqlite3 export 1 --format json --out run-1.json
-python -m cornsweet --db workspace/lab.sqlite3 export 1 --format csv --out run-1.csv
-python -m cornsweet --db workspace/lab.sqlite3 replay 1
+python -m firasa --db workspace/lab.sqlite3 export 1 --format json --out run-1.json
+python -m firasa --db workspace/lab.sqlite3 export 1 --format csv --out run-1.csv
+python -m firasa --db workspace/lab.sqlite3 replay 1
 ```
 
 IDs are local to your database. JSON includes profile snapshot and output hash. CSV is event summary, not raw evidence. Raw input SHA-256 can be checked against an independently retained capture. A replay mismatch or unsupported historical engine version means reproduction has not been established.

@@ -3,7 +3,7 @@
   "condition": "C4",
   "observations": [
     {
-      "ssid": "CORNSWEET-DEMO",
+      "ssid": "FIRASA-DEMO",
       "bssid": "02:00:00:00:00:01",
       "security": "open",
       "pmf": "disabled",
@@ -16,7 +16,7 @@
       "quality": "adequate"
     },
     {
-      "ssid": "CORNSWEET-DEMO",
+      "ssid": "FIRASA-DEMO",
       "bssid": "02:00:00:00:00:01",
       "security": "open",
       "pmf": "disabled",
@@ -29,7 +29,7 @@
       "quality": "adequate"
     },
     {
-      "ssid": "CORNSWEET-DEMO",
+      "ssid": "FIRASA-DEMO",
       "bssid": "02:00:00:00:00:01",
       "security": "open",
       "pmf": "disabled",

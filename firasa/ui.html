@@ -4,25 +4,26 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light">
-<title>CORNSWEET · Wireless identity</title>
+<title>FiRasa · Wireless identity</title>
 <style>
 /* Tokens. Fonts are local only: the CSP forbids remote resources and the tool runs offline. */
 :root{
-  /* Brand: CORNSWEET Hybrid Master Kit (navy #0B1236, violet #7A53FC, cyan #2DC7FB). */
-  --paper:#f3f4fa;--sheet:#fff;--ink:#0b1236;--muted:#565e80;--rule:#d5d8e8;--rule-soft:#e6e8f2;
-  --navy:#0b1236;--navy-2:#16205a;--violet:#7a53fc;--cyan:#2dc7fb;
-  --primary:#5b3be0;--primary-ink:#fff;--focus:#1e8fd0;--tint:#f2effe;--tint-2:#e9e4fd;
-  --ok:#2e7d5b;--ok-bg:#e3f1ea;--bad:#c2362b;--bad-bg:#fbe9e7;--warn:#a86a12;--warn-bg:#fbf0dc;
-  --display:"Bahnschrift","DIN Alternate","DIN 2014","Roboto Condensed","Arial Narrow",system-ui,sans-serif;
-  --body:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,"Helvetica Neue",sans-serif;
-  --data:ui-monospace,"Cascadia Mono","SF Mono",Consolas,monospace;
+  /* Brand: FiRasa Essence Mark kit v1.0 (tokens.css). Status colours are WCAG AA on white and on navy. */
+  --paper:#f3f5fa;--sheet:#fff;--ink:#0b1236;--muted:#53617c;--rule:#d3d9e6;--rule-soft:#e5e9f1;
+  --navy:#0b1236;--navy-2:#16205a;--accent:#4f6fb6;--accent-on-navy:#a8c2ff;--highlight:#bfe6ff;--rail-muted:#a9b8d6;
+  --primary:#4f6fb6;--primary-ink:#fff;--focus:#4f6fb6;--tint:#eef2fa;--tint-2:#e1e8f6;
+  --ok:#0d7169;--ok-bg:#e0f1ee;--bad:#a6345b;--bad-bg:#f8e5eb;--warn:#875000;--warn-bg:#f8ecd8;
+  --ok-on-navy:#79ded0;--bad-on-navy:#ffabc4;
+  --display:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --body:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --data:ui-monospace,"Cascadia Mono",Consolas,"Liberation Mono",monospace;
   --r-s:4px;--r-m:8px;
 }
 *{box-sizing:border-box}
 html{background:var(--paper)}
 body{margin:0;color:var(--ink);font:15px/1.55 var(--body);-webkit-font-smoothing:antialiased}
 h1,h2,h3{font-family:var(--display);font-weight:600;letter-spacing:-.01em;line-height:1.15;margin:0}
-h1{font-size:30px;font-stretch:semi-condensed}
+h1{font-size:28px;font-weight:700}
 h2{font-size:19px}
 h3{font-size:15px}
 p{margin:0}
@@ -37,20 +38,25 @@ a{color:var(--primary)}
 
 /* Shell */
 .app{display:grid;grid-template-columns:232px 1fr;min-height:100vh}
-.rail{background:linear-gradient(180deg,var(--navy) 0%,var(--navy-2) 100%);color:#c9cdea;display:flex;flex-direction:column;padding:22px 14px;position:sticky;top:0;height:100vh}
-.brand{padding:0 10px 22px}
-.brand svg{display:block;width:96px;height:auto;margin:0 0 8px -6px}
-.brand b{display:block;font:600 21px/1 var(--display);letter-spacing:.18em;color:#fff}
-.brand span{display:block;margin-top:6px;font-size:12px;line-height:1.4;color:#a3a8d6}
+.rail{background:linear-gradient(180deg,var(--navy) 0%,var(--navy-2) 100%);color:#d5ddef;display:flex;flex-direction:column;padding:22px 14px;position:sticky;top:0;height:100vh}
+.brand{padding:4px 10px 26px}
+.brand .lockup{display:block;width:176px;height:auto;margin-left:-4px}
+.brand .mark,.brand b{display:none}
+.brand span{display:block;margin-top:8px;font-size:12.5px;line-height:1.4;color:var(--rail-muted)}
+/* Status is never colour alone: each verdict carries its glyph. */
+.tag.consistent::before,.event.consistent .verdict::before{content:"✓"}
+.tag.inconclusive::before,.event.inconclusive .verdict::before{content:"?"}
+.tag.suspicious::before,.event.suspicious .verdict::before{content:"!"}
+.tag::before,.verdict::before{display:inline-block;margin-right:.3em;font-weight:700}
 .rail nav{display:flex;flex-direction:column;gap:2px}
-.rail nav a{display:flex;justify-content:space-between;align-items:center;color:#c9cdea;text-decoration:none;padding:9px 10px;border-radius:var(--r-s);font-weight:500}
+.rail nav a{display:flex;justify-content:space-between;align-items:center;color:#d5ddef;text-decoration:none;padding:9px 10px;border-radius:var(--r-s);font-weight:500}
 .rail nav a:hover{background:rgba(255,255,255,.08);color:#fff}
-.rail nav a[aria-current=page]{background:#fff;color:var(--navy);box-shadow:inset 3px 0 0 var(--violet)}
+.rail nav a[aria-current=page]{background:#fff;color:var(--navy);box-shadow:inset 3px 0 0 var(--accent)}
 .count{font:600 12px/1 var(--display);padding:4px 7px;border-radius:99px;background:var(--bad);color:#fff}
 .rail nav a[aria-current=page] .count{background:var(--bad)}
-.rail-foot{margin-top:auto;padding:0 10px;font-size:12px;color:#a3a8d6;line-height:1.6}
-.rail-foot .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--cyan);margin-right:6px;vertical-align:1px}
-.rail-foot .dot.off{background:#f08a7e}
+.rail-foot{margin-top:auto;padding:0 10px;font-size:12px;color:var(--rail-muted);line-height:1.6}
+.rail-foot .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ok-on-navy);margin-right:6px;vertical-align:1px}
+.rail-foot .dot.off{background:var(--bad-on-navy)}
 main{padding:34px clamp(18px,4vw,48px) 60px;min-width:0;outline:none}
 .view{max-width:1180px}
 .view-head{display:flex;justify-content:space-between;align-items:flex-end;gap:18px;flex-wrap:wrap;margin-bottom:22px}
@@ -59,7 +65,7 @@ main{padding:34px clamp(18px,4vw,48px) 60px;min-width:0;outline:none}
 button,.btn{font:500 14px/1 var(--body);cursor:pointer;display:inline-flex;align-items:center;gap:7px;border:1px solid var(--rule);border-radius:var(--r-s);background:var(--sheet);color:var(--ink);padding:9px 13px;text-decoration:none;white-space:nowrap}
 button:hover,.btn:hover{border-color:var(--primary)}
 button.primary{background:var(--primary);border-color:var(--primary);color:var(--primary-ink)}
-button.primary:hover{background:#4a2fc2}
+button.primary:hover{background:#3e5a99}
 button.quiet{border-color:transparent;background:transparent;color:var(--primary);padding:6px 8px}
 button:disabled{opacity:.5;cursor:not-allowed}
 button.busy::after{content:"";width:12px;height:12px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite}
@@ -108,7 +114,7 @@ tr.clickable:hover td{background:var(--tint)}
 /* Evidence */
 .import{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:22px}
 .drop{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:6px;min-height:190px;border:2px dashed var(--rule);border-radius:var(--r-m);padding:22px;background:#f8f8fd;cursor:pointer;transition:border-color .15s,background .15s}
-.drop:hover,.drop.over{border-color:var(--violet);background:var(--tint)}
+.drop:hover,.drop.over{border-color:var(--accent);background:var(--tint)}
 .drop:focus-within{border-color:var(--focus)}
 .drop input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .drop .big{font:600 18px/1.2 var(--display)}
@@ -129,7 +135,7 @@ tr.clickable:hover td{background:var(--tint)}
 .runlist ol{list-style:none;margin:0;padding:4px}
 .runlist button{width:100%;display:block;text-align:left;border:0;border-radius:var(--r-s);padding:9px 10px;white-space:normal;line-height:1.35}
 .runlist button:hover{background:var(--tint)}
-.runlist button[aria-current=true]{background:var(--tint-2);box-shadow:inset 3px 0 0 var(--violet)}
+.runlist button[aria-current=true]{background:var(--tint-2);box-shadow:inset 3px 0 0 var(--accent)}
 .runlist .rname{font-weight:600;overflow-wrap:anywhere}
 .runlist .rmeta{display:flex;justify-content:space-between;align-items:center;margin-top:5px;font-size:12px;color:var(--muted)}
 .run-head{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:flex-start;margin-bottom:16px}
@@ -216,7 +222,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 var(--data);backgr
 @media (max-width:760px){
   .app{grid-template-columns:1fr}
   .rail{position:sticky;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;padding:10px 12px;gap:8px;z-index:5}
-  .brand{padding:2px 4px;width:100%;display:flex;align-items:center;gap:8px}.brand svg{width:40px;margin:0}.brand span{display:none}.brand b{font-size:17px}.runlist{max-height:190px}
+  .brand{padding:2px 4px;width:100%;display:flex;align-items:center;gap:10px}.brand .lockup,.brand span{display:none}.brand .mark{display:block;width:32px;height:auto}.brand b{display:block;font:600 17px/1 var(--display);color:#fff}.runlist{max-height:190px}
   .rail nav{flex-direction:row;overflow-x:auto;flex:1}.rail nav a{padding:7px 9px;white-space:nowrap;gap:6px;font-size:14px}
   .rail-foot{display:none}
   main{padding:22px 14px 50px}h1{font-size:25px}
@@ -229,19 +235,10 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 var(--data);backgr
 <div class="app">
   <aside class="rail">
     <div class="brand">
-      <!-- Symbol from 03_Utility_Vectors/cornsweet_symbol_full_color.svg (small-size use); arcs recoloured white for the dark rail, as in the dark application bar master. -->
-      <svg viewBox="20 40 545 250" aria-hidden="true" focusable="false"><defs>
-        <linearGradient id="csL" x1="0" y1="0" x2=".10" y2="1"><stop offset="0" stop-color="#7A53FC"/><stop offset=".38" stop-color="#8754FA"/><stop offset=".58" stop-color="#9977F8" stop-opacity=".72"/><stop offset=".85" stop-color="#BBA5FB" stop-opacity=".08"/><stop offset="1" stop-color="#C5ABFF" stop-opacity="0"/></linearGradient>
-        <linearGradient id="csR" x1="0" y1="0" x2=".08" y2="1"><stop offset="0" stop-color="#2DC7FB"/><stop offset=".42" stop-color="#39C8F4"/><stop offset=".60" stop-color="#60D1EE" stop-opacity=".78"/><stop offset=".85" stop-color="#9AE5F6" stop-opacity=".08"/><stop offset="1" stop-color="#B3ECFA" stop-opacity="0"/></linearGradient>
-        <linearGradient id="csS" x1="0" y1="194" x2="0" y2="282" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFF" stop-opacity=".27"/><stop offset=".5" stop-color="#FFF"/><stop offset="1" stop-color="#FFF" stop-opacity="0"/></linearGradient></defs>
-        <path d="M28 285C88 258 130 160 190 139C241 119 286 163 306 194C301 215 282 254 248 281L28 285Z" fill="url(#csL)"/>
-        <path d="M248 281C282 254 301 215 306 194C333 157 374 124 414 138C467 148 511 245 553 285L248 285Z" fill="url(#csR)"/>
-        <path d="M306 194C301 215 282 254 248 281" stroke="url(#csS)" stroke-width="7" opacity=".5" fill="none" stroke-linecap="round"/>
-        <path d="M306 194C301 215 282 254 248 281" stroke="url(#csS)" stroke-width="2.7" fill="none" stroke-linecap="round"/>
-        <path d="M217 70Q286 13 355 70" stroke="#fff" stroke-width="15" fill="none" stroke-linecap="round"/>
-        <path d="M246 104Q286 72 326 104" stroke="#fff" stroke-width="14" fill="none" stroke-linecap="round"/>
-        <circle cx="286" cy="132" r="12" fill="#fff"/></svg>
-      <b>CORNSWEET</b><span>Revealing hidden differences in wireless identities</span></div>
+      <!-- FiRasa Essence Mark kit v1.0: logo-dark.svg (full lockup, 160 px and up) and mark-dark.svg (narrow screens). -->
+      <svg class="lockup" viewBox="0 0 295 90" role="img" aria-label="FiRasa"><g transform="translate(4 9) scale(.88)"><g fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="M12 68V26L45 7 78 26V68" stroke="#FFFFFF" stroke-width="7"/><path d="M45 23 65 35V58L45 70 25 58V35Z" stroke="#BFE6FF" stroke-width="6"/><path d="M45 37 54 42V52L45 57 36 52V42Z" fill="#FFFFFF"/></g></g><text x="95" y="63" font-family="system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="55" font-weight="750" letter-spacing="-2"><tspan fill="#FFFFFF">Fi</tspan><tspan fill="#A8C2FF">Rasa</tspan></text></svg>
+      <svg class="mark" viewBox="0 0 90 80" aria-hidden="true" focusable="false"><g fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="M12 68V26L45 7 78 26V68" stroke="#FFFFFF" stroke-width="7"/><path d="M45 23 65 35V58L45 70 25 58V35Z" stroke="#BFE6FF" stroke-width="6"/><path d="M45 37 54 42V52L45 57 36 52V42Z" fill="#FFFFFF"/></g></svg>
+      <b>FiRasa</b><span>Complex evidence. Clear identity.</span></div>
     <nav aria-label="Workspace">
       <a href="#inventory" data-view="inventory">Approved inventory</a>
       <a href="#evidence" data-view="evidence">Import evidence</a>
@@ -360,7 +357,7 @@ const span=(a,b)=>{const A=new Date(a*1000),B=new Date(b*1000);return h('time',{
 const short=s=>s&&s.length>16?s.slice(0,12)+'…':s;
 const nice=s=>String(s??'').replaceAll('_',' ').replaceAll('-',' ');
 function toast(msg,err=false){const t=h('div',{class:'toast'+(err?' err':''),role:err?'alert':'status'},h('span',{},msg),h('button',{'aria-label':'Dismiss',onclick:()=>t.remove()},'×'));$('toasts').append(t);setTimeout(()=>t.remove(),err?9000:4500)}
-async function api(path,opt={}){const r=await fetch(path,{...opt,headers:{...(opt.headers||{}),'X-CORNSWEET-Token':token}});if(!r.ok){let x;try{x=await r.json()}catch{}const d=typeof x?.detail==='string'?x.detail:Array.isArray(x?.detail)?'Invalid input':`Request failed (${r.status})`;throw Error(r.status===403?'The local session token was rejected. Reload the page.':d)}return r.json()}
+async function api(path,opt={}){const r=await fetch(path,{...opt,headers:{...(opt.headers||{}),'X-FiRasa-Token':token}});if(!r.ok){let x;try{x=await r.json()}catch{}const d=typeof x?.detail==='string'?x.detail:Array.isArray(x?.detail)?'Invalid input':`Request failed (${r.status})`;throw Error(r.status===403?'The local session token was rejected. Reload the page.':d)}return r.json()}
 const post=(path,v)=>api(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(v)});
 async function busy(btn,fn){btn.disabled=true;btn.classList.add('busy');try{return await fn()}finally{btn.disabled=false;btn.classList.remove('busy')}}
 function copyBtn(value,label){return h('button',{class:'copy',type:'button','aria-label':'Copy '+label,onclick:async e=>{try{await navigator.clipboard.writeText(value);e.target.textContent='Copied';setTimeout(()=>e.target.textContent='Copy',1400)}catch{toast('Copy failed. Select the value manually.',true)}}},'Copy')}
@@ -399,7 +396,7 @@ fileIn.onchange=syncImport;$('provenance').onchange=syncImport;
 drop.addEventListener('drop',e=>{if(e.dataTransfer.files.length){fileIn.files=e.dataTransfer.files;syncImport()}});
 $('upload').onclick=()=>busy($('upload'),async()=>{const f=fileIn.files[0],p=document.querySelector('input[name=prov]:checked').value;
   try{const x=await api('/api/import?name='+encodeURIComponent(f.name)+'&provenance='+encodeURIComponent(p),{method:'POST',body:f});S.summaries.delete(x.run_id);fileIn.value='';syncImport();toast(`Analysis #${x.run_id} complete.`);refreshPending();go('findings',x.run_id)}
-  catch(e){toast('Import failed: '+e.message,true)}});
+  catch(e){toast('Import failed. '+e.message,true)}});
 $('refresh').onclick=()=>busy($('refresh'),()=>loadRuns().catch(e=>toast(e.message,true)));
 
 // ---------- findings ----------

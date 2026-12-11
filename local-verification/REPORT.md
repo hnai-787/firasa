@@ -345,3 +345,14 @@ Tests:
 ### 9.4 QA disposition
 
 The QA stack was stopped with `docker compose -p cornsweet-qa down`. The volume was kept **as forensic evidence of D6**: it holds the damaged database plus one synthetic load-test run. The two disposable repro volumes, created for the reproduction attempts and containing synthetic demo data only, were removed. Test image tag: `cornsweet:0.1.0-test`.
+
+## 10. Rename to FiRasa (follow-up)
+
+The project was renamed from CORNSWEET to **FiRasa** after this verification. Sections 1–9 and the files in `logs/` and `screenshots/` are historical records: they keep the old name, commands and image tags as they were executed.
+
+What changed:
+- **Package and CLI:** `cornsweet` became `firasa` (`python -m firasa`). The request header is `X-FiRasa-Token`.
+- **Data:** the default database file is `firasa.sqlite3`. When only a `cornsweet.sqlite3` exists beside it, it is opened in place, not replaced; a regression test covers this.
+- **Compose:** the project name is fixed to `firasa`, so the default volume is `firasa_workspace`. `docs/DOCKER.md` explains how to copy data from an old default volume.
+- **Synthetic demo:** the fictional network is now `FIRASA-DEMO`. `examples/synthetic-*.json` were regenerated from the demo, and are still synthetic.
+- **UI:** it uses the FiRasa Essence Mark brand kit v1.0: logo, palette, system fonts, and status glyphs alongside the status colours.

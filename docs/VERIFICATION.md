@@ -7,7 +7,7 @@ Environment: Linux execution container, Python 3.13.5, FastAPI 0.128.2, Uvicorn 
 | Check | Observed result |
 |---|---|
 | `python -m pytest -q` | 34 passed; output in `examples/test-results.txt` |
-| `python -m compileall -q cornsweet` | Passed |
+| `python -m compileall -q firasa` | Passed |
 | JavaScript syntax (`node --check` on UI script) | Passed |
 | Package build and isolated target install with pip, without dependencies | Passed; installed CLI reports 0.1.0; packaged HTML resource exists |
 | Demo seed | Seven explicitly synthetic condition runs generated |

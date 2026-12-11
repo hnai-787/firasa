@@ -2,10 +2,10 @@
 import asyncio, json, sqlite3
 from importlib.resources import files
 from fastapi.testclient import TestClient
-from cornsweet.core import Store
-from cornsweet.demo import seed
-from cornsweet.evaluation import evaluate
-from cornsweet.webapp import create_app
+from firasa.core import Store
+from firasa.demo import seed
+from firasa.evaluation import evaluate
+from firasa.webapp import create_app
 
 LOCAL = 'http://127.0.0.1:8765'
 
@@ -20,15 +20,15 @@ def client(tmp_path, demo=False):
 def test_d1_ui_served_as_utf8_independent_of_locale(tmp_path):
     # D1: ui.html was read with the platform default encoding (cp1252 on Windows) -> mojibake.
     page = client(tmp_path).get('/')
-    expected = files('cornsweet').joinpath('ui.html').read_bytes().decode('utf-8')
+    expected = files('firasa').joinpath('ui.html').read_bytes().decode('utf-8')
     token = page.text.split("const token='", 1)[1].split("'", 1)[0]
     assert page.text == expected.replace('__LOCAL_TOKEN__', token)
-    assert 'CORNSWEET · Wireless identity' in page.text and 'Â' not in page.text
+    assert 'FiRasa · Wireless identity' in page.text and 'Â' not in page.text
 
 
 def test_d1_manifest_read_as_utf8(tmp_path):
     # D1: evaluation manifest was read with the platform default encoding.
-    from cornsweet.demo import example
+    from firasa.demo import example
     store = Store(tmp_path / 'db.sqlite3'); seed(store)
     (tmp_path / 'C2.json').write_text(json.dumps(example('C2')), encoding='utf-8')
     manifest = {'notice': 'Synthetic — non-ASCII text ✓ Á (0xC3 0x81 is undecodable as cp1252)', 'sessions': [
@@ -49,7 +49,7 @@ def test_d2_test_only_hostname_not_trusted(tmp_path):
 def test_d2_mutation_origin_must_match_validated_host(tmp_path):
     c = client(tmp_path)
     token = c.get('/').text.split("const token='", 1)[1].split("'", 1)[0]
-    h = {'x-cornsweet-token': token}
+    h = {'x-firasa-token': token}
     assert c.post('/api/groups', json={}, headers={**h, 'origin': 'http://localhost:8765'}).status_code == 403
     assert c.post('/api/groups', json={}, headers={**h, 'origin': 'null'}).status_code == 403
     assert c.post('/api/groups', json={}, headers={**h, 'origin': LOCAL}).status_code == 400  # passed guard, invalid body

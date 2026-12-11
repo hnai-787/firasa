@@ -3,7 +3,7 @@
   "condition": "C3",
   "observations": [
     {
-      "ssid": "CORNSWEET-DEMO",
+      "ssid": "FIRASA-DEMO",
       "bssid": "02:00:00:00:00:01",
       "security": "RSN:000fac04:000fac04:000fac08",
       "pmf": "required",
@@ -16,7 +16,7 @@
       "quality": "adequate"
     },
     {
-      "ssid": "CORNSWEET-DEMO",
+      "ssid": "FIRASA-DEMO",
       "bssid": "02:00:00:00:00:01",
       "security": "RSN:000fac04:000fac04:000fac08",
       "pmf": "disabled",
@@ -29,7 +29,7 @@
       "quality": "adequate"
     },
     {
-      "ssid": "CORNSWEET-DEMO",
+      "ssid": "FIRASA-DEMO",
       "bssid": "02:00:00:00:00:01",
       "security": "RSN:000fac04:000fac04:000fac08",
       "pmf": "disabled",

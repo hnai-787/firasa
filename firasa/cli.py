@@ -7,8 +7,15 @@ from .evaluation import evaluate
 
 def print_json(obj):print(json.dumps(obj,indent=2,ensure_ascii=True))
 def read_json(path):return json.loads(Path(path).read_text(encoding='utf-8'))
+LEGACY_DB='cornsweet.sqlite3'
+def resolve_db(path):
+    """Open a database left under the pre-rename filename instead of silently starting an empty one."""
+    path=Path(path);old=path.with_name(LEGACY_DB)
+    if path.name=='firasa.sqlite3' and not path.exists() and old.is_file():
+        print(f'Note: using existing pre-rename database {old}',file=sys.stderr);return old
+    return path
 def main(argv=None):
-    p=argparse.ArgumentParser(prog='cornsweet',description='Local defensive wireless identity assessment');p.add_argument('--db',default='workspace/cornsweet.sqlite3');p.add_argument('--version',action='version',version=__version__);s=p.add_subparsers(dest='cmd',required=True)
+    p=argparse.ArgumentParser(prog='firasa',description='Local defensive wireless identity assessment');p.add_argument('--db',default='workspace/firasa.sqlite3');p.add_argument('--version',action='version',version=__version__);s=p.add_subparsers(dest='cmd',required=True)
     s.add_parser('init');s.add_parser('inventory');s.add_parser('runs');s.add_parser('candidates')
     for cmd in ('group-add','profile-add','evaluate'):
         a=s.add_parser(cmd);a.add_argument('file')
@@ -22,7 +29,7 @@ def main(argv=None):
     a=s.add_parser('demo',help='Seed a fresh database with explicitly synthetic examples')
     args=p.parse_args(argv)
     try:
-        st=Store(args.db);c=args.cmd
+        st=Store(resolve_db(args.db));c=args.cmd
         if c=='init':print_json({'database':str(st.path),'status':'ready'})
         elif c=='group-add':print_json({'group_version':st.add_group(read_json(args.file))})
         elif c=='profile-add':print_json({'profile_version':st.add_profile(read_json(args.file))})

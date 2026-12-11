@@ -42,12 +42,12 @@ def compare(cap,snapshot):
     # Conventional binary allowlist; abstain if there is no protected observation.
     relevant=[o for o in cap['observations'] if o['ssid'] in groups]
     allow='inconclusive' if not relevant else 'suspicious' if any((o['ssid'],o['bssid']) not in first for o in relevant) else 'consistent'
-    return {'allowlist':allow,'fixed_profile':session_decision(fixed['events']),'cornsweet':session_decision(full['events'])}
+    return {'allowlist':allow,'fixed_profile':session_decision(fixed['events']),'firasa':session_decision(full['events'])}
 
 def evaluate(manifest,store):
     path=Path(manifest);doc=json.loads(path.read_text(encoding='utf-8')); rows=doc.get('sessions',[])
     if not rows or len(rows)>1000:raise InputError('Manifest requires 1–1000 sessions')
-    seen=set(); hashes=set(); results={k:[] for k in ('allowlist','fixed_profile','cornsweet')}; provenance=set()
+    seen=set(); hashes=set(); results={k:[] for k in ('allowlist','fixed_profile','firasa')}; provenance=set()
     snapshot=store.inventory()
     for r in rows:
         sid=r['id']; partition=r.get('partition')

@@ -12,10 +12,10 @@ MAX_JSON=64*1024
 LOCAL_HOST=re.compile(r'(?:127\.0\.0\.1|localhost|\[::1\])(?::[0-9]{1,5})?',re.IGNORECASE)
 
 def create_app(store:Store):
-    app=FastAPI(title='CORNSWEET',docs_url=None,redoc_url=None,openapi_url=None);token=secrets.token_urlsafe(32)
+    app=FastAPI(title='FiRasa',docs_url=None,redoc_url=None,openapi_url=None);token=secrets.token_urlsafe(32)
     # Checked once at startup: a structurally damaged database must not report healthy.
     problems=store.integrity()
-    if problems:logging.getLogger('cornsweet').error('Database integrity check failed: %s',problems[:5])
+    if problems:logging.getLogger('firasa').error('Database integrity check failed: %s',problems[:5])
     @app.middleware('http')
     async def local_only(request,call_next):
         host=request.headers.get('host','')
@@ -23,7 +23,7 @@ def create_app(store:Store):
             return JSONResponse({'detail':'Loopback only'},status_code=403)
         if request.method not in ('GET','HEAD'):
             origin=request.headers.get('origin')
-            if (origin and origin!='http://'+host.lower()) or not secrets.compare_digest(request.headers.get('x-cornsweet-token',''),token):
+            if (origin and origin!='http://'+host.lower()) or not secrets.compare_digest(request.headers.get('x-firasa-token',''),token):
                 return JSONResponse({'detail':'Invalid local request token or origin'},status_code=403)
         response=await call_next(request)
         response.headers['X-Content-Type-Options']='nosniff';response.headers['X-Frame-Options']='DENY';response.headers['Cache-Control']='no-store';response.headers['Referrer-Policy']='no-referrer';response.headers['Content-Security-Policy']="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
@@ -44,7 +44,7 @@ def create_app(store:Store):
         if not isinstance(v,dict):raise HTTPException(400,'Expected object')
         return v
     @app.get('/',response_class=HTMLResponse)
-    def home():return files('cornsweet').joinpath('ui.html').read_text(encoding='utf-8').replace('__LOCAL_TOKEN__',token)
+    def home():return files('firasa').joinpath('ui.html').read_text(encoding='utf-8').replace('__LOCAL_TOKEN__',token)
     @app.get('/healthz')
     def health():
         try:
@@ -62,7 +62,7 @@ def create_app(store:Store):
     def replay(rid:int):return store.replay(rid)
     @app.get('/api/runs/{rid}/export/{fmt}')
     def export(rid:int,fmt:str):
-        r=store.run(rid);h={'Content-Disposition':f'attachment; filename="cornsweet-run-{rid}.{fmt}"'}
+        r=store.run(rid);h={'Content-Disposition':f'attachment; filename="firasa-run-{rid}.{fmt}"'}
         if fmt=='csv':return PlainTextResponse(export_csv(r),media_type='text/csv',headers=h)
         if fmt=='json':return JSONResponse({'run_id':rid,'snapshot':r['snapshot'],'output':r['output'],'output_hash':r['output_hash']},headers=h)
         raise HTTPException(404,'Unknown export format')

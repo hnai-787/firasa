@@ -18,7 +18,7 @@ for rid in range(1, 8):
     checks = {
         'verdicts': verdicts == EXPECT[cond], 'provenance': r['provenance'] == 'synthetic' == o['provenance'],
         'replay': rep['match'], 'json_hash': js['output_hash'] == r['output_hash'] and js['run_id'] == rid,
-        'json_disposition': f'cornsweet-run-{rid}.json' in h['Content-Disposition'],
+        'json_disposition': f'firasa-run-{rid}.json' in h['Content-Disposition'],
         'csv_rows': len(rows) == len(o['events']) and all(x['provenance'] == 'synthetic' for x in rows),
         'csv_type': h2['Content-Type'].startswith('text/csv'),
     }

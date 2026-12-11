@@ -1,8 +1,8 @@
 import json,sqlite3,copy
 import pytest
-from cornsweet.capture import load_bytes,InputError,normalize
-from cornsweet.core import Store,export_csv
-from cornsweet.demo import GROUP,PROFILE,BASE,example,seed
+from firasa.capture import load_bytes,InputError,normalize
+from firasa.core import Store,export_csv
+from firasa.demo import GROUP,PROFILE,BASE,example,seed
 
 def cap(c='C0',provenance='synthetic',modify=None):
     data=example(c);data['provenance']=provenance

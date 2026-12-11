@@ -1,7 +1,7 @@
 {
   "run_id": 5,
   "snapshot": {
-    "as_of": 1796850717.225689,
+    "as_of": 1797020432.3582435,
     "engine_version": "0.1.0",
     "groups": [
       {
@@ -9,9 +9,9 @@
         "effective": 1759999000.0,
         "id": 1,
         "operator": "Demo fixture",
-        "recorded": 1796850717.202466,
+        "recorded": 1797020432.271906,
         "source": "Synthetic inventory \u2014 not empirical",
-        "ssid": "CORNSWEET-DEMO"
+        "ssid": "FIRASA-DEMO"
       }
     ],
     "policy": {
@@ -29,10 +29,10 @@
         "operator": "Demo fixture",
         "pmf": "required",
         "protocol": "HT,VHT,HE",
-        "recorded": 1796850717.2043736,
+        "recorded": 1797020432.2812464,
         "security": "RSN:000fac04:000fac04:000fac08",
         "source": "Synthetic inventory \u2014 not empirical",
-        "ssid": "CORNSWEET-DEMO"
+        "ssid": "FIRASA-DEMO"
       },
       {
         "beacon_interval": 100,
@@ -43,10 +43,10 @@
         "operator": "Demo fixture",
         "pmf": "required",
         "protocol": "HT,VHT,HE",
-        "recorded": 1796850717.207308,
+        "recorded": 1797020432.2892687,
         "security": "RSN:000fac04:000fac04:000fac08",
         "source": "Synthetic inventory \u2014 not empirical",
-        "ssid": "CORNSWEET-DEMO"
+        "ssid": "FIRASA-DEMO"
       },
       {
         "beacon_interval": 100,
@@ -57,10 +57,10 @@
         "operator": "Demo fixture",
         "pmf": "required",
         "protocol": "HT,VHT,HE",
-        "recorded": 1796850717.2091205,
+        "recorded": 1797020432.2982771,
         "security": "RSN:000fac04:000fac04:000fac08",
         "source": "Synthetic approved maintenance record",
-        "ssid": "CORNSWEET-DEMO"
+        "ssid": "FIRASA-DEMO"
       },
       {
         "beacon_interval": 100,
@@ -71,15 +71,15 @@
         "operator": "Demo fixture",
         "pmf": "required",
         "protocol": "HT,VHT,HE",
-        "recorded": 1796850717.211234,
+        "recorded": 1797020432.3069284,
         "security": "RSN:000fac04:000fac04:000fac08",
         "source": "Synthetic approved restore record",
-        "ssid": "CORNSWEET-DEMO"
+        "ssid": "FIRASA-DEMO"
       }
     ]
   },
   "output": {
-    "capture_sha256": "3105faf36481c42347959ae0dde12d1afa8716ef22720c900dcff8e01158e2e3",
+    "capture_sha256": "eaab3d45aa49ab3cb12955ae0c22c1142e8d9b36d579e3318bdfd6def356b7e8",
     "counts": {
       "consistent": 0,
       "inconclusive": 0,
@@ -91,12 +91,12 @@
         "authorization": "approved-claim",
         "bssid": "02:00:00:00:00:01",
         "candidate": true,
-        "capture_sha256": "3105faf36481c42347959ae0dde12d1afa8716ef22720c900dcff8e01158e2e3",
+        "capture_sha256": "eaab3d45aa49ab3cb12955ae0c22c1142e8d9b36d579e3318bdfd6def356b7e8",
         "consistency": "conflicting",
         "coverage": "unknown",
         "coverage_evidence": [],
         "group_id": 1,
-        "key": "f1ab115afaa3dcabf84b8c89",
+        "key": "a7eb3c167727405752eb4922",
         "note": "Profile consistency is not transmitter authentication. No absence or wired-connection inference.",
         "observability": "observed-fields-only",
         "observations": 3,
@@ -155,7 +155,7 @@
             ]
           }
         ],
-        "ssid": "CORNSWEET-DEMO",
+        "ssid": "FIRASA-DEMO",
         "verdict": "suspicious",
         "window_end": 1760000250,
         "window_start": 1760000220
@@ -173,7 +173,7 @@
         "security": [
           "open"
         ],
-        "ssid": "CORNSWEET-DEMO"
+        "ssid": "FIRASA-DEMO"
       }
     ],
     "outside_scope_observations": 0,
@@ -183,7 +183,7 @@
       "window_seconds": 30
     },
     "provenance": "synthetic",
-    "snapshot_hash": "0de88f0fe34cd8820e850b58352ca9d63e8a2d0ee259a329a204903a9d3f01f9",
+    "snapshot_hash": "f08b8ce6ea74c8a0a78d71239429ad38c7a9d5e34d367df90d4febafa8ecf8f9",
     "stats": {
       "coverage": "unknown",
       "coverage_intervals": [],
@@ -197,5 +197,5 @@
       "warnings": []
     }
   },
-  "output_hash": "a3f38e6048f09167e055ab06db6c45221d14a7b26dbeb6da32f89305fbb71a95"
+  "output_hash": "4ff4e8045805a794f2bab5ae31e4da171b423893d0885168e9c26f30effe164e"
 }

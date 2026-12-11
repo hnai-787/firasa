@@ -3,7 +3,7 @@ import json
 from .capture import load_bytes,InputError
 BASE=1760000000
 SEC='RSN:000fac04:000fac04:000fac08'
-GROUP={'ssid':'CORNSWEET-DEMO','complete':True,'operator':'Demo fixture','source':'Synthetic inventory — not empirical','effective_at':BASE-1000}
+GROUP={'ssid':'FIRASA-DEMO','complete':True,'operator':'Demo fixture','source':'Synthetic inventory — not empirical','effective_at':BASE-1000}
 PROFILE={**{k:GROUP[k] for k in ('ssid','operator','source','effective_at')},'bssid':'02:00:00:00:00:01','security':SEC,'pmf':'required','channel':36,'protocol':'HT,VHT,HE','beacon_interval':100}
 
 def example(condition):

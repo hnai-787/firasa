@@ -1,11 +1,12 @@
 """Loopback-only operator UI. Do not expose to a network."""
-import re, secrets, json, sqlite3, logging
+import re, secrets, json, sqlite3, logging, threading
 from importlib.resources import files
 from fastapi import FastAPI, Request, HTTPException
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, Response
 from starlette.concurrency import run_in_threadpool
 from .capture import MAX_BYTES,InputError,load_bytes
 from .core import Store,NotFound,export_csv
+from . import scanner
 
 MAX_JSON=64*1024
 # Validate the raw Host header, not the reconstructed request.url (which a non-'/' request-target can rewrite).
@@ -55,6 +56,28 @@ def create_app(store:Store):
             return JSONResponse({'status':'unavailable'},status_code=503)
         if problems:return JSONResponse({'status':'unavailable','reason':'integrity'},status_code=503)
         return {'status':'ok'}
+    scan_lock=threading.Lock()
+    @app.get('/api/scan/status')
+    def scan_status():return {**scanner.backend_status(),'busy':scan_lock.locked()}
+    @app.post('/api/scan')
+    async def scan_now(request:Request):
+        v=await body(request);sweeps=v.get('sweeps',3);adapters=v.get('adapters')
+        if adapters is not None and (not isinstance(adapters,list) or len(adapters)>8 or not all(isinstance(a,str) and len(a)<40 for a in adapters)):raise InputError('Invalid adapter list')
+        if not scan_lock.acquire(blocking=False):raise HTTPException(409,'A scan is already running')
+        try:sid=await run_in_threadpool(scanner.live_scan,store,sweeps,adapters)
+        except scanner.ScanUnavailable as e:raise HTTPException(503,str(e))
+        finally:scan_lock.release()
+        return await run_in_threadpool(store.scan_result,sid)
+    @app.get('/api/scans')
+    def scans():return store.scans()
+    @app.get('/api/scans/latest')
+    def latest():return store.scan_result()
+    @app.get('/api/scans/{sid}')
+    def scan_one(sid:int):return store.scan_result(sid)
+    @app.get('/api/aps')
+    def aps():return store.access_points()
+    @app.get('/api/aps/{bssid}')
+    def ap(bssid:str):return store.access_point(bssid)
     @app.get('/api/runs')
     def runs():return store.runs()
     @app.get('/api/runs/{rid}')

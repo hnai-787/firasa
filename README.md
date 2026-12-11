@@ -4,9 +4,28 @@
 
 FiRasa evaluates AP advertisements against independently approved wireless configuration records. It separates observed profile consistency, authorization context, sensor evidence quality, and review status. It does not authenticate physical transmitters, infer malicious intent, establish wired-network attachment, or claim that an unobserved AP is absent.
 
-This is a runnable **offline-first research prototype**, not a validated production WIDS. Native monitor-mode operation and physical lab benchmarking remain pending. A local directory handoff supports incremental processing of finalized, authorized capture exports. No packet transmission, raw client traffic inspection, credentials, payload retention or client tracking is provided.
+This is a runnable research prototype, not a validated production WIDS. Its main mode is a **live scan**: FiRasa asks the computer's own Wi-Fi service for an ordinary scan (the same one the network menu runs), stores each access point's fingerprint, and flags names that look like evil twins. Offline analysis of authorized captures remains available. Monitor-mode operation and physical lab benchmarking remain pending. A local directory handoff supports incremental processing of finalized, authorized capture exports. No packet transmission, raw client traffic inspection, credentials, payload retention or client tracking is provided.
 
-## Docker quick start (recommended for local deployment)
+## Live scan quick start (Windows; Linux with NetworkManager)
+
+Run FiRasa directly on the computer whose Wi-Fi adapter should scan; containers cannot reach a Wi-Fi adapter. Requires Python 3.11+.
+
+```sh
+python -m pip install -e '.[web]'
+python -m firasa --db workspace/live.sqlite3 serve
+```
+
+Open **http://127.0.0.1:8765/**. The Scan page lists your Wi-Fi adapters; choose one (an idle USB adapter is a good choice, so your connection is not interrupted) and press **Scan now**. A standard scan takes three passes, about 15 seconds. The pages are:
+
+- **Scan**: every nearby access point grouped by network name, with signal, security and Wi-Fi generation.
+- **Evil twins**: networks whose access points disagree (an open copy of a protected network, a weaker security setting, an address missing from a complete inventory, a lookalike name), compared field by field.
+- **Fingerprints**: every access point seen, with each distinct fingerprint version and recent sightings.
+- **Inventory**: approved networks and access points. A scanned access point can prefill the form, but the source must still be an independent record.
+- **Offline analysis**: import captures, findings and change review, as before.
+
+From the command line: `python -m firasa --db workspace/live.sqlite3 scan-status` lists adapters; `scan --sweeps 3 --adapter wlan1` scans and prints the result as JSON. On Windows 11, scanning needs Location services allowed for desktop apps; FiRasa says so if Windows refuses. Scanning only listens to the beacons the operating system already collects. It sends nothing beyond the normal OS scan request, does not connect to networks and keeps no client data. Signs are evidence to check, not proof of an attack. Treat the stored names and addresses of nearby networks as personal data.
+
+## Docker quick start (offline analysis only)
 
 Requires current Docker Engine / Docker Desktop with Linux containers and Compose v2. From this directory:
 
@@ -39,7 +58,7 @@ python -m pip install -e '.[web]'
 python -m firasa --db workspace/demo.sqlite3 serve
 ```
 
-Open **http://127.0.0.1:8765/** in your browser. Use the Captures, Approved inventory, Findings, and Change review tabs. The app is intended for one trusted local operator and must not be exposed on a public or shared network. It has no multi-user authentication. Browser controls use a per-process request token, host/origin checks, text-only rendering of untrusted records, and security headers. The service runs without administrative privileges.
+Open **http://127.0.0.1:8765/** in your browser. Use the Scan, Evil twins, Fingerprints and Inventory pages, and the offline analysis pages (Import evidence, Findings, Change review). The app is intended for one trusted local operator and must not be exposed on a public or shared network. It has no multi-user authentication. Browser controls use a per-process request token, host/origin checks, text-only rendering of untrusted records, and security headers. The service runs without administrative privileges.
 
 ### Analyze your own authorized recordings
 

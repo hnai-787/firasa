@@ -51,6 +51,18 @@ class Store:
             CREATE TRIGGER IF NOT EXISTS runs_no_delete BEFORE DELETE ON runs BEGIN SELECT RAISE(ABORT,'run records are append-only'); END;
             CREATE TRIGGER IF NOT EXISTS reviews_no_update BEFORE UPDATE ON reviews BEGIN SELECT RAISE(ABORT,'review records are append-only'); END;
             CREATE TRIGGER IF NOT EXISTS reviews_no_delete BEFORE DELETE ON reviews BEGIN SELECT RAISE(ABORT,'review records are append-only'); END;
+            CREATE TABLE IF NOT EXISTS scans(id INTEGER PRIMARY KEY, started REAL NOT NULL, finished REAL NOT NULL, backend TEXT NOT NULL, sweeps INTEGER NOT NULL, adapters TEXT NOT NULL, ap_count INTEGER NOT NULL, run_id INTEGER REFERENCES runs(id));
+            CREATE TABLE IF NOT EXISTS fingerprints(id INTEGER PRIMARY KEY, hash TEXT NOT NULL UNIQUE, bssid TEXT NOT NULL, ssid TEXT, data TEXT NOT NULL, first_seen REAL NOT NULL);
+            CREATE INDEX IF NOT EXISTS fingerprint_bssid ON fingerprints(bssid,first_seen);
+            CREATE TABLE IF NOT EXISTS sightings(id INTEGER PRIMARY KEY, scan_id INTEGER NOT NULL REFERENCES scans(id), fingerprint_id INTEGER NOT NULL REFERENCES fingerprints(id), seen REAL NOT NULL, sensor TEXT NOT NULL, rssi INTEGER, channel INTEGER, band TEXT);
+            CREATE INDEX IF NOT EXISTS sighting_scan ON sightings(scan_id);
+            CREATE INDEX IF NOT EXISTS sighting_fp ON sightings(fingerprint_id);
+            CREATE TRIGGER IF NOT EXISTS scans_no_update BEFORE UPDATE ON scans BEGIN SELECT RAISE(ABORT,'scan records are append-only'); END;
+            CREATE TRIGGER IF NOT EXISTS scans_no_delete BEFORE DELETE ON scans BEGIN SELECT RAISE(ABORT,'scan records are append-only'); END;
+            CREATE TRIGGER IF NOT EXISTS fingerprints_no_update BEFORE UPDATE ON fingerprints BEGIN SELECT RAISE(ABORT,'fingerprint records are append-only'); END;
+            CREATE TRIGGER IF NOT EXISTS fingerprints_no_delete BEFORE DELETE ON fingerprints BEGIN SELECT RAISE(ABORT,'fingerprint records are append-only'); END;
+            CREATE TRIGGER IF NOT EXISTS sightings_no_update BEFORE UPDATE ON sightings BEGIN SELECT RAISE(ABORT,'sighting records are append-only'); END;
+            CREATE TRIGGER IF NOT EXISTS sightings_no_delete BEFORE DELETE ON sightings BEGIN SELECT RAISE(ABORT,'sighting records are append-only'); END;
             ''')
     @contextmanager
     def db(self):
@@ -100,6 +112,80 @@ class Store:
                         c.execute('INSERT INTO candidates(run_id,event_key,profile_id,data) VALUES(?,?,?,?)',(run,event['key'],event['profile_id'],canonical(event)))
             if dedupe:c.execute('INSERT INTO imports(sha,run_id) VALUES(?,?)',(cap['sha256'],run))
             return run
+    # ------------------------------------------------------------ live scans
+    def record_scan(self,started,finished,backend,sweeps,adapters,obs,traits):
+        """Store one scan session: every sighting, and each new AP fingerprint once. Inventory networks are also assessed as a run."""
+        from .scanner import fingerprint, fingerprint_hash
+        from .capture import normalize
+        clean=[normalize(o) for o in obs]
+        with self.db() as c:
+            names={r[0] for r in c.execute('SELECT DISTINCT ssid FROM groups')}
+        run_id=None
+        if any(o['ssid'] in names for o in clean):
+            stamps=[o['timestamp'] for o in clean]
+            cap={'sha256':digest(clean),'name':'Live scan '+time.strftime('%Y-%m-%d %H:%M:%S',time.localtime(started)),'provenance':'live-scan',
+                 'stats':{'packets':len(clean),'ignored':0,'errors':0,'unsupported':0,'coverage':'unknown','warnings':[],'observations':len(clean),'start':min(stamps),'end':max(stamps)},
+                 'observations':sorted(clean,key=lambda x:(x['timestamp'],x['sensor'],x['packet']))}
+            run_id=self.analyze(cap)
+        with self.db() as c:
+            c.execute('BEGIN IMMEDIATE')
+            sid=c.execute('INSERT INTO scans(started,finished,backend,sweeps,adapters,ap_count,run_id) VALUES(?,?,?,?,?,?,?)',
+                          (started,finished,backend,sweeps,canonical(adapters),len({o['bssid'] for o in clean}),run_id)).lastrowid
+            for o in obs:
+                sensor=o['sensor'].split(':',1)[1];tr=traits.get((sensor,o['bssid']),{})
+                fp=fingerprint(o,tr);h=fingerprint_hash(fp)
+                c.execute('INSERT OR IGNORE INTO fingerprints(hash,bssid,ssid,data,first_seen) VALUES(?,?,?,?,?)',(h,o['bssid'],o['ssid'],canonical(fp),o['timestamp']))
+                fid=c.execute('SELECT id FROM fingerprints WHERE hash=?',(h,)).fetchone()[0]
+                c.execute('INSERT INTO sightings(scan_id,fingerprint_id,seen,sensor,rssi,channel,band) VALUES(?,?,?,?,?,?,?)',(sid,fid,o['timestamp'],sensor,o['rssi'],o['channel'],tr.get('band')))
+            return sid
+    def scans(self,limit=50):
+        with self.db() as c:return [{**dict(r),'adapters':json.loads(r['adapters'])} for r in c.execute('SELECT * FROM scans ORDER BY id DESC LIMIT ?',(limit,))]
+    def scan_result(self,scan_id=None):
+        from .twins import analyse
+        with self.db() as c:
+            s=c.execute('SELECT * FROM scans WHERE id=?',(scan_id,)).fetchone() if scan_id else c.execute('SELECT * FROM scans ORDER BY id DESC LIMIT 1').fetchone()
+            if s is None:
+                if scan_id:raise NotFound('Scan not found')
+                return {'scan':None,'networks':[],'hidden':[],'counts':{'aps':0,'networks':0,'strong':0,'some':0,'new':0}}
+            rows=c.execute('SELECT g.*,f.hash,f.bssid,f.ssid,f.data,f.first_seen FROM sightings g JOIN fingerprints f ON f.id=g.fingerprint_id WHERE g.scan_id=? ORDER BY g.id',(s['id'],)).fetchall()
+            aps={}
+            for r in rows:
+                a=aps.setdefault(r['bssid'],{'bssid':r['bssid'],'ssid':r['ssid'],'hash':r['hash'],'fp':json.loads(r['data']),'rssi':None,'channels':set(),'bands':set(),'sensors':set(),'sightings':0})
+                a['sightings']+=1;a['sensors'].add(r['sensor'])
+                if r['rssi'] is not None:a['rssi']=max(a['rssi'] if a['rssi'] is not None else -999,r['rssi'])
+                if r['channel']:a['channels'].add(r['channel'])
+                if r['band']:a['bands'].add(r['band'])
+            for a in aps.values():
+                hist=c.execute('SELECT hash,data,first_seen FROM fingerprints WHERE bssid=? AND first_seen<=? ORDER BY first_seen,id',(a['bssid'],s['finished'])).fetchall()
+                a['history']=[{'hash':h['hash'],'data':json.loads(h['data']),'first_seen':h['first_seen']} for h in hist]
+                first=c.execute('SELECT MIN(g.seen) FROM sightings g JOIN fingerprints f ON f.id=g.fingerprint_id WHERE f.bssid=?',(a['bssid'],)).fetchone()[0]
+                prior=c.execute('SELECT COUNT(DISTINCT g.scan_id) FROM sightings g JOIN fingerprints f ON f.id=g.fingerprint_id WHERE f.bssid=? AND g.scan_id<?',(a['bssid'],s['id'])).fetchone()[0]
+                a.update(first_seen=first,new=prior==0,scans_seen=prior+1,channels=sorted(a['channels']),bands=sorted(a['bands']),sensors=sorted(a['sensors']))
+            snap=self.snapshot(c,s['finished'])
+        named=[a for a in aps.values() if a['ssid']];hidden=sorted((a for a in aps.values() if not a['ssid']),key=lambda a:-(a['rssi'] or -999))
+        for a in hidden:a.update(flag='none',inventory='hidden name')
+        nets=analyse(named,snap)
+        for n in nets:
+            for a in n['aps']:a['history']=[{'hash':h['hash'],'first_seen':h['first_seen']} for h in a['history']]
+        for a in hidden:a['history']=[{'hash':h['hash'],'first_seen':h['first_seen']} for h in a['history']]
+        counts={'aps':len(aps),'networks':len(nets),'strong':sum(n['level']=='strong' for n in nets),'some':sum(n['level']=='some' for n in nets),'new':sum(a['new'] for a in aps.values())}
+        return {'scan':{**dict(s),'adapters':json.loads(s['adapters'])},'networks':nets,'hidden':hidden,'counts':counts}
+    def access_points(self,limit=2000):
+        with self.db() as c:
+            rows=c.execute('''SELECT f.bssid, MIN(g.seen) first_seen, MAX(g.seen) last_seen, COUNT(DISTINCT g.scan_id) scans, COUNT(DISTINCT f.id) versions
+                              FROM fingerprints f JOIN sightings g ON g.fingerprint_id=f.id GROUP BY f.bssid ORDER BY last_seen DESC LIMIT ?''',(limit,)).fetchall()
+            out=[]
+            for r in rows:
+                latest=c.execute('SELECT f.ssid,f.data,f.hash,g.rssi,g.channel,g.band FROM sightings g JOIN fingerprints f ON f.id=g.fingerprint_id WHERE f.bssid=? ORDER BY g.seen DESC,g.id DESC LIMIT 1',(r['bssid'],)).fetchone()
+                out.append({**dict(r),'ssid':latest['ssid'],'fp':json.loads(latest['data']),'hash':latest['hash'],'rssi':latest['rssi'],'channel':latest['channel'],'band':latest['band']})
+            return out
+    def access_point(self,bssid):
+        b=mac(bssid)
+        with self.db() as c:
+            fps=[{**dict(r),'data':json.loads(r['data'])} for r in c.execute('SELECT f.*, (SELECT MAX(seen) FROM sightings WHERE fingerprint_id=f.id) last_seen, (SELECT COUNT(*) FROM sightings WHERE fingerprint_id=f.id) sightings FROM fingerprints f WHERE bssid=? ORDER BY first_seen,id',(b,))]
+            if not fps:raise NotFound('Access point not seen')
+            recent=[dict(r) for r in c.execute('SELECT g.scan_id,g.seen,g.sensor,g.rssi,g.channel,g.band,f.hash FROM sightings g JOIN fingerprints f ON f.id=g.fingerprint_id WHERE f.bssid=? ORDER BY g.seen DESC LIMIT 60',(b,))]
+        return {'bssid':b,'fingerprints':fps,'recent':recent}
     def runs(self):
         with self.db() as c:return [dict(r) for r in c.execute('SELECT id,sha,name,provenance,created,output_hash FROM runs ORDER BY id DESC LIMIT 200')]
     def run(self,rid):

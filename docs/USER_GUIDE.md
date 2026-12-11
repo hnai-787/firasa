@@ -16,6 +16,24 @@ Use Unix UTC seconds in CLI files. The UI uses your browser's local date/time an
 
 `open` is an illustrative policy value, not a recommendation for real WLAN security. RSN policy is canonicalized as `RSN:<group-suite-hex>:<sorted pairwise suite hex values comma-separated>:<sorted AKM suite hex values comma-separated>`. A null optional field is not checked. `legacy-or-unknown` is not accepted as an approved security policy. `pmf` may be `disabled`, `capable`, `required`, or null. Verify policy independently rather than copying it from an unknown observation. Record new group/profile versions for approved changes; no trust record is silently overwritten.
 
+## Live scan
+
+The Scan page asks the operating system's Wi-Fi service for an ordinary scan through each selected adapter and repeats it for the chosen number of passes. Each access point's fingerprint (name, security suite, management-frame protection, Wi-Fi capabilities, beacon interval, supported rates, vendor tags, country) is hashed and stored once; every pass stores a sighting with signal and channel. Signal and channel are not part of the fingerprint, because they change with distance and channel planning. All scan tables are append-only.
+
+Evil-twin signs per network name:
+
+| Sign | Level |
+|---|---|
+| Access points with the same name use different security (for example, one is open) | strong |
+| Address not in an inventory marked complete | strong (some if the inventory is partial) |
+| Approved address advertising settings that differ from its approved record | strong |
+| A known address's fingerprint changed to weaker security | strong (some for other changes) |
+| Management-frame protection differs between access points | some |
+| Different hardware signatures (vendor tags, rates) under one name | some |
+| Name differs from another nearby name only by lookalike characters | some |
+
+When a scan sees a protected network from the inventory, it also creates an assessment run with provenance `live-scan`, judged by the same policy as imported evidence, so changes on approved access points reach Change review. A scan spans at most one 30-second assessment window; FiRasa waits for the next window if needed. Scans sample only the channels the adapter visited, so an access point missing from a scan is never treated as gone.
+
 ## 2. Analyze authorized evidence
 
 The UI accepts `.pcap`, `.pcapng`, and `.json`. Select the true provenance. JSON fixtures use this schema:

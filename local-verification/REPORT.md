@@ -357,3 +357,20 @@ What changed:
 - **Synthetic demo:** the fictional network is now `FIRASA-DEMO`. `examples/synthetic-*.json` were regenerated from the demo, and are still synthetic.
 - **UI:** it uses the FiRasa Essence Mark brand kit v1.0: logo, palette, system fonts, and status glyphs alongside the status colours.
 - **Tab icon:** the kit's 16 px icon is served at `/favicon.svg`, switching to the dark variant in dark mode. The only change to the content security policy is `img-src 'self'`, which allows same-origin images and nothing else: no `data:` URIs and no remote hosts. A test checks the route, its content type and the policy.
+
+## 11. Live scanning and multi-page UI (follow-up, 2026-12-12)
+
+Live scanning is now the primary mode. Offline analysis is unchanged.
+
+- `firasa/scanner.py`: Windows Native Wi-Fi API through ctypes (`WlanScan`, then `WlanGetNetworkBssList` with raw information elements), with `netsh` and Linux `nmcli` text fallbacks. Raw elements are parsed into the existing observation format plus fingerprint traits. A scan is a normal OS scan request; there is no monitor mode, injection or connection.
+- `firasa/core.py`: append-only `scans`, `fingerprints` (unique hash) and `sightings` tables. A scan touching a protected network also writes a `live-scan` assessment run through the existing policy.
+- `firasa/twins.py`: per-name evil-twin signs (see the user guide table).
+- API: `GET /api/scan/status`, `POST /api/scan` (token required; 409 while a scan runs; 503 when scanning is unavailable), `GET /api/scans`, `/api/scans/latest`, `/api/scans/{id}`, `/api/aps`, `/api/aps/{bssid}`. CLI: `scan`, `scan-status`.
+- UI: Scan (home), Evil twins (dark comparison view), Fingerprints (library with version history), Inventory (with prefill from a scanned access point), and an Offline analysis group.
+
+Executed checks:
+
+- Host tests: 58 passed. New `tests/test_scanner.py` uses fictional addresses and synthetic element bytes only.
+- Container test image: 57 passed, 1 skipped. In the runtime image `backend_status()` reports scanning unavailable with an explanatory reason.
+- Real hardware (Windows 11, built-in Intel adapter plus a USB Realtek RTL8188FTV): CLI and browser scans completed (10 and 5 access points). The browser check covered every new page, the twin comparison rendered from a fictional in-browser result, the inventory prefill, and a 375 px layout with no horizontal overflow. No nearby network names or addresses are recorded in this report or the repository; scan databases were kept outside the project.
+- Not executed: a real evil twin (no authorized test access point was set up), Linux `nmcli` on hardware, and macOS (no scanning backend).

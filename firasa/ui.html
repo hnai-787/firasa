@@ -230,6 +230,112 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 var(--data);backgr
   .sheet{padding:16px}
   .timeline li{grid-template-columns:1fr;gap:4px}.decide{grid-template-columns:1fr}.ev-head .when{margin-left:0;width:100%}
 }
+/* Navigation icons and groups */
+.ni{display:flex;align-items:center;gap:10px}
+.ni svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.ni svg circle{fill:currentColor;stroke:none}
+.nav-label{margin:18px 10px 4px;font-size:11.5px;font-weight:600;color:var(--rail-muted);letter-spacing:.02em}
+.count.amber{background:#ffd18a;color:#0b1236}
+
+/* Scan page: light, open, signal-first */
+.scanbar{display:grid;grid-template-columns:minmax(0,1.4fr) auto auto;gap:18px 24px;align-items:end;background:var(--sheet);border:1px solid var(--rule);border-radius:14px;padding:18px 20px;margin-bottom:18px;position:relative;overflow:hidden}
+.adapters{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.adapters legend{font-size:13px;font-weight:600;margin-bottom:8px;padding:0}
+.chip{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--rule);border-radius:99px;padding:7px 12px;font-size:13.5px;cursor:pointer;background:#fff}
+.chip:has(input:checked){border-color:var(--accent);background:var(--tint);box-shadow:inset 0 0 0 1px var(--accent)}
+.chip input{margin:0;accent-color:var(--accent)}
+.chip .st{font-size:12px;color:var(--muted)}
+.sweeps{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600}
+.sweeps select{font:14px var(--body);padding:9px 10px;border:1px solid var(--rule);border-radius:8px;background:#fff;color:var(--ink)}
+.scan-go{display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.big-btn{font-size:16px!important;padding:13px 22px!important;border-radius:10px!important}
+.big-btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}.big-btn svg circle{fill:currentColor;stroke:none}
+.switch{display:flex;align-items:center;gap:9px;font-size:13.5px;cursor:pointer}
+.switch input{position:absolute;opacity:0;width:1px;height:1px}
+.switch .track{width:34px;height:20px;border-radius:99px;background:#c8cfdf;position:relative;transition:background .15s}
+.switch .track::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .15s}
+.switch input:checked+.track{background:var(--accent)}.switch input:checked+.track::after{transform:translateX(14px)}
+.switch input:focus-visible+.track{outline:2px solid var(--focus);outline-offset:2px}
+.progress{position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--tint-2)}
+.progress span{position:absolute;inset:0 auto 0 0;width:35%;background:var(--accent);animation:sweep 1.4s ease-in-out infinite}
+@keyframes sweep{from{left:-35%}to{left:100%}}
+.unavailable{border:1px solid #e8d3a6;background:#fdf6e9;color:#5c3a00;border-radius:12px;padding:14px 16px;margin-bottom:18px;font-size:14.5px}
+.tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.tile{background:var(--sheet);border:1px solid var(--rule);border-radius:12px;padding:14px 16px}
+.tile b{display:block;font-size:28px;line-height:1.1;font-weight:700}.tile span{font-size:13px;color:var(--muted)}
+.tile.strong b{color:var(--bad)}.tile.some b{color:var(--warn)}
+.filterbar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-bottom:14px}
+.search input{font:14px var(--body);padding:9px 12px;border:1px solid var(--rule);border-radius:8px;min-width:260px;background:#fff;color:var(--ink)}
+.net{background:var(--sheet);border:1px solid var(--rule);border-radius:12px;margin-bottom:12px;overflow:hidden}
+.net.strong{border-color:#d9a3b6;box-shadow:inset 4px 0 0 var(--bad)}.net.some{border-color:#e3c48f;box-shadow:inset 4px 0 0 var(--warn)}
+.net-head{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:13px 18px;border-bottom:1px solid var(--rule-soft)}
+.net-head h2{font-size:16px;font-family:var(--data);font-weight:700}
+.net-head .grow{flex:1}
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:600;border-radius:99px;padding:3px 10px;white-space:nowrap}
+.badge.strong{background:var(--bad-bg);color:var(--bad)}.badge.some{background:var(--warn-bg);color:var(--warn)}.badge.ok{background:var(--ok-bg);color:var(--ok)}
+.badge.info{background:var(--tint-2);color:#33508f}.badge.plain{background:#eef0f5;color:var(--muted)}
+.aprow{display:grid;grid-template-columns:120px minmax(150px,1.1fr) minmax(170px,1.3fr) 110px 120px minmax(150px,auto);gap:10px 16px;align-items:center;padding:11px 18px;border-top:1px solid var(--rule-soft);font-size:14px}
+.aprow:first-of-type{border-top:0}
+.aprow.flag-strong{background:#fbf1f4}.aprow.flag-some{background:#fdf7ec}
+.sig{display:flex;align-items:center;gap:8px}
+.sig svg{width:22px;height:18px;flex:none}
+.sig small{font-size:12px;color:var(--muted);line-height:1.2}
+.sec{display:flex;align-items:center;gap:7px}
+.sec svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;flex:none}
+.sec.open{color:var(--bad);font-weight:600}
+.ap-actions{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
+.ap-actions button{padding:6px 10px;font-size:13px}
+.signs{list-style:none;margin:0;padding:10px 18px 12px;display:flex;flex-direction:column;gap:6px;font-size:14px;border-bottom:1px solid var(--rule-soft)}
+.signs li{display:flex;gap:8px;align-items:baseline}
+.mark{display:inline-flex;width:20px;height:20px;border-radius:50%;align-items:center;justify-content:center;font-weight:800;font-size:12px;flex:none}
+.mark.strong{background:var(--bad);color:#fff}.mark.some{background:#ffd18a;color:#0b1236}.mark.ok{background:var(--ok);color:#fff}
+.empty{padding:34px;text-align:center;border:1px dashed var(--rule);border-radius:14px;background:#fff;color:var(--muted)}
+.empty b{display:block;font-size:18px;color:var(--ink);margin-bottom:6px}
+
+/* Evil twins page: dark comparison lens */
+main.dark{background:#0b1236;color:#fff}
+main.dark .lede,main.dark .muted{color:#a9b8d6}
+main.dark .ghost{background:transparent;border:1px solid #a8c2ff;color:#a8c2ff}
+.twin{border:1px solid #26306a;border-radius:14px;background:#101943;margin-bottom:22px;overflow:hidden}
+.twin-head{padding:18px 22px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:baseline;border-bottom:1px solid #26306a}
+.twin-head h2{font:700 22px var(--data);color:#fff}
+.twin-level{font-weight:700;font-size:15px}.twin-level.strong{color:#ffabc4}.twin-level.some{color:#ffd18a}
+.twin .signs{border-color:#26306a;padding:14px 22px}
+.twin .signs li{color:#d5ddef}
+.lens-wrap{overflow-x:auto}
+.lens{border-collapse:separate;border-spacing:0;width:100%;font-size:14px}
+.lens th,.lens td{padding:11px 16px;border-bottom:1px solid #26306a;text-align:left;vertical-align:top}
+.lens thead th{background:#16205a;color:#fff;font-weight:600}
+.lens tbody th{color:#a9b8d6;font-weight:500;white-space:nowrap}
+.lens td{font-family:var(--data);font-size:13px;color:#fff}
+.lens td.diff{background:#2a1838;color:#ffabc4;font-weight:700}
+.lens td.diff::before{content:"!";display:inline-block;margin-right:.4em}
+.lens tbody tr:last-child th,.lens tbody tr:last-child td{border-bottom:0}
+.lens .colhead small{display:block;color:#a9b8d6;font-weight:400;font-family:var(--data);margin-top:2px}
+.lens-actions{display:flex;gap:8px;flex-wrap:wrap;padding:14px 22px;border-top:1px solid #26306a}
+.lens-actions button{background:transparent;border:1px solid #3a4585;color:#a8c2ff}
+.lens-actions button:hover{border-color:#a8c2ff}
+main.dark .empty{background:#101943;border-color:#26306a;color:#a9b8d6}main.dark .empty b{color:#79ded0}
+
+/* Fingerprints page: dense data library */
+.aps-layout{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(300px,1fr);gap:18px;align-items:start}
+.lib{border-collapse:separate;border-spacing:0;width:100%;font-size:13.5px;background:#fff;border:1px solid var(--rule);border-radius:12px;overflow:clip}
+.lib th,.lib td{padding:9px 12px;border-bottom:1px solid var(--rule-soft);text-align:left;white-space:nowrap}
+.lib thead th{background:#f8f9fc;color:var(--muted);font-weight:600;font-size:12.5px;position:sticky;top:0}
+.lib tbody tr{cursor:pointer}.lib tbody tr:hover td{background:#f6f8fd}.lib tbody tr[aria-selected=true] td{background:var(--tint-2)}
+.lib tbody tr:last-child td{border-bottom:0}
+.lib .mono{font-size:12.5px}
+.ap-detail{background:#fff;border:1px solid var(--rule);border-radius:12px;padding:18px;position:sticky;top:20px;min-height:120px}
+.fpver{border-left:2px solid var(--rule);padding:0 0 14px 16px;position:relative}
+.fpver::before{content:"";position:absolute;left:-6px;top:3px;width:10px;height:10px;border-radius:50%;background:var(--accent)}
+.fpver dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:8px 0 0;font-size:13px}
+.fpver dt{color:var(--muted)}.fpver dd{margin:0;font-family:var(--data);font-size:12.5px;overflow-wrap:anywhere}
+.fpver dd.changed{color:var(--bad);font-weight:700}
+.sightings{list-style:none;margin:8px 0 0;padding:0;font-size:12.5px;max-height:240px;overflow:auto}
+.sightings li{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid var(--rule-soft)}
+@media (max-width:1100px){.aprow{grid-template-columns:110px 1fr 1fr;}.aprow .ap-actions{grid-column:1/-1;justify-content:flex-start}.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}.aps-layout{grid-template-columns:1fr}.ap-detail{position:static}}
+@media (max-width:720px){.scanbar{grid-template-columns:1fr}.aprow{grid-template-columns:1fr 1fr}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.search input{min-width:0;width:100%}.nav-label{display:none}}
+@media (prefers-reduced-motion:reduce){.progress span{animation:none;width:100%}}
 </style>
 </head>
 <body>
@@ -241,19 +347,63 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 var(--data);backgr
       <svg class="mark" viewBox="0 0 90 80" aria-hidden="true" focusable="false"><g fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="M12 68V26L45 7 78 26V68" stroke="#FFFFFF" stroke-width="7"/><path d="M45 23 65 35V58L45 70 25 58V35Z" stroke="#BFE6FF" stroke-width="6"/><path d="M45 37 54 42V52L45 57 36 52V42Z" fill="#FFFFFF"/></g></svg>
       <b>FiRasa</b><span>Complex evidence. Clear identity.</span></div>
     <nav aria-label="Workspace">
-      <a href="#inventory" data-view="inventory">Approved inventory</a>
-      <a href="#evidence" data-view="evidence">Import evidence</a>
-      <a href="#findings" data-view="findings">Findings</a>
-      <a href="#review" data-view="review">Change review <span class="count" id="pendingCount" hidden></span></a>
+      <a href="#scan" data-view="scan"><span class="ni"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9a15 15 0 0 1 20 0M5.5 12.5a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0"/><circle cx="12" cy="19.5" r="1.2"/></svg>Scan</span></a>
+      <a href="#twins" data-view="twins"><span class="ni"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.5 20h19z"/><path d="M12 10v4.5M12 17.2v.3"/></svg>Evil twins</span><span class="count" id="twinCount" hidden></span></a>
+      <a href="#aps" data-view="aps"><span class="ni"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11a7 7 0 0 1 14 0v2M8 13v-2a4 4 0 0 1 8 0v4M12 11v7M5 15v1M19 17v1M8 17a10 10 0 0 0 1 4M16 19v2"/></svg>Fingerprints</span></a>
+      <a href="#inventory" data-view="inventory"><span class="ni"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>Inventory</span></a>
+      <p class="nav-label">Offline analysis</p>
+      <a href="#evidence" data-view="evidence"><span class="ni"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Import evidence</span></a>
+      <a href="#findings" data-view="findings"><span class="ni"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM9 9h6M9 13h6M9 17h3"/></svg>Findings</span></a>
+      <a href="#review" data-view="review"><span class="ni"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.7M4 4v4.7h4.7"/></svg>Change review</span><span class="count" id="pendingCount" hidden></span></a>
     </nav>
     <div class="rail-foot">
       <div><span class="dot" id="healthDot"></span><span id="healthText">Local service</span></div>
-      <div>Loopback only, passive evidence</div>
+      <div>Loopback only · reads the OS Wi-Fi scan</div>
       <div>Version 0.1.0</div>
     </div>
   </aside>
 
   <main id="main" tabindex="-1">
+    <!-- Scan -->
+    <section class="view" id="view-scan" hidden aria-labelledby="h-scan">
+      <div class="view-head"><div>
+        <h1 id="h-scan">Nearby access points</h1>
+        <p class="lede">FiRasa asks your computer's Wi-Fi service for a normal scan, records each access point's fingerprint, and points out names that look like evil twins.</p>
+      </div></div>
+      <div class="scanbar" id="scanbar">
+        <fieldset class="adapters" id="adapters"><legend>Scan with</legend><span class="muted small">Looking for Wi-Fi adapters…</span></fieldset>
+        <label class="sweeps">Depth<select id="sweeps"><option value="1">Quick · 1 pass</option><option value="3" selected>Standard · 3 passes</option><option value="5">Thorough · 5 passes</option></select></label>
+        <div class="scan-go">
+          <button class="primary big-btn" id="scanBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9a15 15 0 0 1 20 0M5.5 12.5a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0"/><circle cx="12" cy="19.5" r="1.2"/></svg><span id="scanBtnText">Scan now</span></button>
+          <label class="switch"><input type="checkbox" id="auto"><span class="track" aria-hidden="true"></span>Rescan every minute</label>
+        </div>
+        <div class="progress" id="scanProgress" hidden><span></span></div>
+      </div>
+      <div class="unavailable" id="scanUnavailable" hidden role="status"></div>
+      <div class="tiles" id="scanTiles"></div>
+      <div class="filterbar"><label class="search"><span class="sr">Filter</span><input type="search" id="scanFilter" placeholder="Filter by name or address"></label><label class="check"><input type="checkbox" id="onlySigns">Only networks with evil-twin signs</label></div>
+      <div id="networks" aria-live="polite"></div>
+    </section>
+
+    <!-- Evil twins -->
+    <section class="view dark" id="view-twins" hidden aria-labelledby="h-twins">
+      <div class="view-head"><div>
+        <h1 id="h-twins">Potential evil twins</h1>
+        <p class="lede">Access points that share or imitate a network name but do not look alike. These are signs, not proof: compare them with your approved inventory before acting.</p>
+      </div><button class="ghost" type="button" id="twinScan">Scan again</button></div>
+      <div id="twins"></div>
+    </section>
+
+    <!-- Fingerprints -->
+    <section class="view" id="view-aps" hidden aria-labelledby="h-aps">
+      <div class="view-head"><div>
+        <h1 id="h-aps">Fingerprint library</h1>
+        <p class="lede">Every access point FiRasa has seen, with each distinct fingerprint kept. A new version means the access point started advertising something different.</p>
+      </div></div>
+      <div class="filterbar"><label class="search"><span class="sr">Search fingerprints</span><input type="search" id="apFilter" placeholder="Search name or address"></label><span class="muted small" id="apCount"></span></div>
+      <div class="aps-layout"><div id="apTable"></div><aside id="apDetail" class="ap-detail" aria-live="polite"></aside></div>
+    </section>
+
     <!-- Evidence -->
     <section class="view" id="view-evidence" hidden aria-labelledby="h-evidence">
       <div class="view-head"><div>
@@ -362,7 +512,7 @@ async function api(path,opt={}){const r=await fetch(path,{...opt,headers:{...(op
 const post=(path,v)=>api(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(v)});
 async function busy(btn,fn){btn.disabled=true;btn.classList.add('busy');try{return await fn()}finally{btn.disabled=false;btn.classList.remove('busy')}}
 function copyBtn(value,label){return h('button',{class:'copy',type:'button','aria-label':'Copy '+label,onclick:async e=>{try{await navigator.clipboard.writeText(value);e.target.textContent='Copied';setTimeout(()=>e.target.textContent='Copy',1400)}catch{toast('Copy failed. Select the value manually.',true)}}},'Copy')}
-const provLabel={recorded:'Authorized recording','authorized-export':'Sensor export',synthetic:'Synthetic'};
+const provLabel={'live-scan':'Live scan',recorded:'Authorized recording','authorized-export':'Sensor export',synthetic:'Synthetic'};
 const provTag=p=>h('span',{class:'tag'+(p==='synthetic'?' synthetic':'')},provLabel[p]||p);
 const tally=c=>h('span',{class:'tally','aria-label':`${c.suspicious} suspicious, ${c.inconclusive} inconclusive, ${c.consistent} consistent`},
   h('span',{class:'s'+(c.suspicious?'':' zero'),title:'Suspicious'},c.suspicious),h('span',{class:'i'+(c.inconclusive?'':' zero'),title:'Inconclusive'},c.inconclusive),h('span',{class:'c'+(c.consistent?'':' zero'),title:'Consistent'},c.consistent));
@@ -372,9 +522,9 @@ const table=(head,rows,onRow)=>h('div',{class:'tablewrap'},h('table',{},h('thead
 const S={runs:[],summaries:new Map(),selected:null,inventory:null,candidates:[],filter:'pending',view:null};
 
 // ---------- routing ----------
-function route(){const [v,arg]=(location.hash.slice(1)||'').split('/');const view=['evidence','findings','inventory','review'].includes(v)?v:'evidence';if(view==='findings'&&arg)S.selected=Number(arg);show(view)}
+function route(){const [v,arg]=(location.hash.slice(1)||'').split('/');const view=['scan','twins','aps','evidence','findings','inventory','review'].includes(v)?v:'scan';if(view==='findings'&&arg)S.selected=Number(arg);show(view)}
 function show(view){const changed=S.view!==view;S.view=view;for(const s of document.querySelectorAll('.view'))s.hidden=s.id!=='view-'+view;for(const a of document.querySelectorAll('.rail nav a')){if(a.dataset.view===view){a.setAttribute('aria-current','page');a.scrollIntoView({block:'nearest',inline:'nearest'})}else a.removeAttribute('aria-current')}
-  const load={evidence:loadRuns,findings:loadFindings,inventory:loadInventory,review:loadCandidates}[view];load().catch(e=>toast(e.message,true));if(changed)$('main').focus({preventScroll:true})}
+  $('main').classList.toggle('dark',view==='twins');const load={scan:loadScan,twins:loadTwins,aps:loadAps,evidence:loadRuns,findings:loadFindings,inventory:loadInventory,review:loadCandidates}[view];load().catch(e=>toast(e.message,true));if(changed)$('main').focus({preventScroll:true})}
 window.addEventListener('hashchange',route);
 const go=(view,arg)=>{const h='#'+view+(arg!=null?'/'+arg:'');if(location.hash===h)route();else location.hash=h};
 
@@ -514,10 +664,126 @@ function candidateCard(c){const e=c.data,old=S.inventory?.profiles.find(p=>p.id=
     busy(submit,async()=>{try{const x=await post(`/api/candidates/${c.id}/review`,body);toast(v==='approved'?`Approved. Configuration version ${x.approved_profile_id} recorded.`:'Rejection recorded.');S.inventory=null;await loadCandidates()}catch(err){toast(err.message,true)}})};
   card.append(form);return card}
 
+// ---------- live scan: shared helpers ----------
+const SVG='http://www.w3.org/2000/svg';
+function sv(tag,attrs,...kids){const el=document.createElementNS(SVG,tag);for(const [k,v] of Object.entries(attrs||{}))el.setAttribute(k,v);for(const k of kids.flat())if(k)el.append(k);return el}
+const sigLevel=r=>r==null?0:r>=-55?4:r>=-67?3:r>=-75?2:1;
+const SIGWORD=['Unknown','Weak','Fair','Good','Excellent'];
+function bars(rssi){const n=sigLevel(rssi),col=n>=3?'#0d7169':n===2?'#4f6fb6':'#875000';
+  return sv('svg',{viewBox:'0 0 22 18','aria-hidden':'true'},[0,1,2,3].map(i=>sv('rect',{x:i*6,y:13-i*4,width:4,height:5+i*4,rx:1,fill:i<n?col:'#d3d9e6'})))}
+function sigCell(rssi){return h('div',{class:'sig'},bars(rssi),h('small',{},rssi==null?'Signal unknown':`${SIGWORD[sigLevel(rssi)]}`,h('br'),rssi==null?'':`${rssi} dBm`))}
+const AKM={'000fac01':'Enterprise','000fac02':'WPA2-Personal','000fac03':'Enterprise (FT)','000fac04':'WPA2-Personal (FT)','000fac05':'Enterprise','000fac06':'WPA2-Personal','000fac08':'WPA3-Personal','000fac09':'WPA3-Personal (FT)','000fac0c':'WPA3-Enterprise','000fac12':'OWE (Enhanced Open)','000fac18':'WPA3-Personal'};
+function secInfo(fp){const s=fp.security;if(s==='open')return{text:'Open, no password',open:true};if(s==='WPA1')return{text:'WPA (legacy)',open:false,weak:true};
+  if(!s||s==='legacy-or-unknown')return{text:fp.privacy?'Encrypted (type unknown)':'Unknown',open:false};
+  const akms=(s.split(':')[3]||'').split(',').map(a=>AKM[a]).filter(Boolean),u=[...new Set(akms)];
+  let text=u.includes('WPA2-Personal')&&u.includes('WPA3-Personal')?'WPA2/WPA3-Personal':u[0]||'Protected';if(s.split(':')[2]?.includes('000fac02')&&!s.split(':')[2].includes('000fac04'))text+=' · TKIP';
+  return{text,open:false,weak:/TKIP/.test(text)}}
+function lock(open){return sv('svg',{viewBox:'0 0 24 24','aria-hidden':'true'},sv('rect',{x:5,y:11,width:14,height:10,rx:2}),sv('path',{d:open?'M8 11V7a4 4 0 0 1 7.5-2':'M8 11V7a4 4 0 0 1 8 0v4'}))}
+function secCell(fp){const i=secInfo(fp);return h('div',{class:'sec'+(i.open?' open':'')},lock(i.open),h('span',{},i.text,fp.pmf?h('small',{class:'muted',style:'display:block;font-weight:400;font-size:12px'},'Mgmt-frame protection: '+fp.pmf):null))}
+function gen(fp,bands){const p=fp.protocol||'';const six=(bands||[]).includes('6 GHz');
+  return p.includes('EHT')?'Wi-Fi 7':p.includes('HE')?(six?'Wi-Fi 6E':'Wi-Fi 6'):p.includes('VHT')?'Wi-Fi 5':p.includes('HT')?'Wi-Fi 4':p?p:'Legacy (a/b/g)'}
+const LEVEL={strong:{mark:'!',word:'Strong evil-twin signs',cls:'strong'},some:{mark:'?',word:'Some evil-twin signs',cls:'some'},none:{mark:'✓',word:'No evil-twin signs',cls:'ok'}};
+const mark=l=>h('span',{class:'mark '+LEVEL[l].cls,'aria-hidden':'true'},LEVEL[l].mark);
+const INVBADGE={approved:['ok','✓ Approved'],'not approved':['strong','Not in inventory'],'no inventory':['plain','No inventory'],'hidden name':['plain','Hidden name']};
+const invBadge=a=>{const [c,t]=INVBADGE[a.inventory]||['plain',a.inventory];return h('span',{class:'badge '+c},t)};
+const ago=t=>{const s=Math.round(Date.now()/1000-t);return s<90?'just now':s<5400?Math.round(s/60)+' min ago':s<172800?Math.round(s/3600)+' h ago':Math.round(s/86400)+' days ago'};
+
+// ---------- Scan page ----------
+S.scan=null;S.status=null;S.adapterSel=null;S.autoTimer=null;S.scanning=false;
+async function loadScan(){const [st,res]=await Promise.all([api('/api/scan/status'),api('/api/scans/latest')]);S.status=st;S.scan=res;renderAdapters();renderScan();twinBadge()}
+function renderAdapters(){const st=S.status,box=$('adapters');box.replaceChildren(h('legend',{},'Scan with'));
+  $('scanUnavailable').hidden=st.available;if(!st.available)$('scanUnavailable').replaceChildren(h('b',{},'Scanning is not available here. '),st.reason||'');
+  $('scanBtn').disabled=!st.available||S.scanning;$('auto').disabled=!st.available;
+  if(!st.adapters.length){box.append(h('span',{class:'muted small'},st.available?'No adapters reported.':'No Wi-Fi adapter available.'));return}
+  if(!S.adapterSel){const idle=st.adapters.filter(a=>a.state!=='connected');S.adapterSel=new Set((idle.length?idle:st.adapters).map(a=>a.id))}
+  for(const a of st.adapters){const cb=h('input',{type:'checkbox',checked:S.adapterSel.has(a.id),onchange:e=>{e.target.checked?S.adapterSel.add(a.id):S.adapterSel.delete(a.id)}});
+    box.append(h('label',{class:'chip'},cb,h('span',{},a.label),h('span',{class:'st'},a.state==='connected'?'· in use':'· idle')))}}
+async function doScan(btn){if(S.scanning||!S.status?.available)return;const adapters=[...(S.adapterSel||[])];if(S.status.adapters.length&&!adapters.length){toast('Choose at least one adapter to scan with.',true);return}
+  const sweeps=Number($('sweeps').value);S.scanning=true;$('scanBtn').disabled=true;$('scanProgress').hidden=false;$('scanBtnText').textContent=`Scanning… about ${Math.round(sweeps*4.5)} s`;
+  try{S.scan=await post('/api/scan',{sweeps,adapters:S.status.adapters.length?adapters:null});const c=S.scan.counts;
+    toast(`Scan complete: ${c.aps} access points in ${c.networks} networks.`+(c.strong?` ${c.strong} with strong evil-twin signs.`:c.some?` ${c.some} with some signs.`:''));
+    renderScan();twinBadge();if(S.view==='twins')renderTwins()}
+  catch(e){toast(e.message,true)}finally{S.scanning=false;$('scanBtn').disabled=!S.status.available;$('scanProgress').hidden=true;$('scanBtnText').textContent='Scan now'}}
+$('scanBtn').onclick=()=>doScan();$('twinScan').onclick=()=>doScan();
+$('auto').onchange=e=>{clearInterval(S.autoTimer);S.autoTimer=null;if(e.target.checked){doScan();S.autoTimer=setInterval(()=>{if(!document.hidden)doScan()},60000);toast('Rescanning every minute while this page is open.')}};
+$('scanFilter').oninput=()=>renderScan();$('onlySigns').onchange=()=>renderScan();
+function twinBadge(){const c=S.scan?.counts||{},n=(c.strong||0)+(c.some||0),b=$('twinCount');b.hidden=!n;b.textContent=n;b.classList.toggle('amber',!c.strong&&n>0);b.title=n?`${n} networks with evil-twin signs`:''}
+function tile(n,label,cls){return h('div',{class:'tile'+(cls?' '+cls:'')},h('b',{},n),h('span',{},label))}
+function renderScan(){const r=S.scan,box=$('networks');box.replaceChildren();$('scanTiles').replaceChildren();
+  if(!r?.scan){box.append(h('div',{class:'empty'},h('b',{},'No scans yet'),S.status?.available?'Choose an adapter and press Scan now. It takes about 15 seconds.':'Run FiRasa directly on a computer with Wi-Fi to scan.'));return}
+  const c=r.counts;$('scanTiles').append(tile(c.aps,'Access points'),tile(c.networks,'Network names'),tile(c.strong,'! Strong evil-twin signs','strong'),tile(c.some,'? Some evil-twin signs','some'),tile(c.new,'New since earlier scans'));
+  box.append(h('p',{class:'muted small',style:'margin:0 0 10px'},'Last scan ',when(r.scan.finished,true),` · ${r.scan.sweeps} pass${r.scan.sweeps>1?'es':''} · `,r.scan.adapters.map(a=>a.label).join(', ')||'default adapter'));
+  const q=$('scanFilter').value.trim().toLowerCase(),only=$('onlySigns').checked;
+  const nets=[...r.networks,...(r.hidden.length?[{ssid:null,level:'none',signs:[],aps:r.hidden,inventory:'none'}]:[])]
+    .filter(n=>(!only||n.level!=='none')&&(!q||(n.ssid||'').toLowerCase().includes(q)||n.aps.some(a=>a.bssid.includes(q))));
+  if(!nets.length){box.append(h('div',{class:'empty'},h('b',{},'Nothing matches'),'Clear the filter to see every access point.'));return}
+  for(const n of nets)box.append(netCard(n))}
+function netCard(n){const lv=LEVEL[n.level];
+  const head=h('div',{class:'net-head'},h('h2',{},n.ssid??'Hidden network names'),h('span',{class:'badge '+lv.cls},lv.mark+' '+lv.word),
+    n.inventory!=='none'?h('span',{class:'badge info'},n.inventory==='complete'?'Inventory complete':'Partial inventory'):null,h('span',{class:'grow'}),
+    h('span',{class:'muted small'},`${n.aps.length} access point${n.aps.length>1?'s':''}`),n.level!=='none'?h('button',{class:'quiet',type:'button',onclick:()=>go('twins',n.ssid)},'Compare'):null);
+  const card=h('article',{class:'net '+(n.level==='none'?'':n.level),'aria-label':n.ssid??'Hidden network names'},head);
+  if(n.signs.length)card.append(h('ul',{class:'signs'},n.signs.map(s=>h('li',{},mark(s.level),h('span',{},s.text)))));
+  for(const a of n.aps)card.append(apRow(a));return card}
+function apRow(a){const status=a.new?h('span',{class:'badge info'},'New'):(a.history||[]).length>1?h('span',{class:'badge some'},'? Fingerprint changed'):h('span',{class:'muted small'},`Seen in ${a.scans_seen} scans`);
+  return h('div',{class:'aprow flag-'+(a.flag||'none')},sigCell(a.rssi),h('div',{},h('span',{class:'mono'},a.bssid),h('br'),status),secCell(a.fp),
+    h('div',{class:'small'},(a.bands||[]).join(', ')||'—',h('br'),h('span',{class:'muted'},a.channels?.length?'Channel '+a.channels.join(', '):'')),
+    h('div',{class:'small'},gen(a.fp,a.bands)),
+    h('div',{class:'ap-actions'},a.ssid&&a.inventory!=='approved'?h('button',{type:'button',onclick:()=>addToInventory(a)},'Add to inventory'):invBadge(a),h('button',{type:'button',class:'quiet',onclick:()=>go('aps',a.bssid)},'Fingerprint')))}
+
+// ---------- Evil twins page ----------
+async function loadTwins(){if(!S.scan){S.scan=await api('/api/scans/latest');twinBadge()}renderTwins()}
+const ROWS=[['Security',a=>secInfo(a.fp).text,1],['Mgmt-frame protection',a=>a.fp.pmf||'—',1],['Wi-Fi generation',a=>gen(a.fp,a.bands),1],['Beacon interval',a=>a.fp.beacon_interval?a.fp.beacon_interval+' TU':'—',1],
+  ['Vendor tags',a=>(a.fp.vendor_elements||[]).join(' ')||'—',1],['Supported rates',a=>(a.fp.rates||[]).map(r=>r/2).join(', ')||'—',1],['Country',a=>a.fp.country||'—',1],
+  ['Band and channel',a=>(a.bands||[]).join(', ')+(a.channels?.length?' · ch '+a.channels.join(', '):''),0],['Signal',a=>a.rssi==null?'—':a.rssi+' dBm',0],['Inventory',a=>a.inventory,0],['First seen',a=>a.first_seen?ago(a.first_seen):'—',0]];
+function renderTwins(){const box=$('twins');box.replaceChildren();const r=S.scan;
+  if(!r?.scan){box.append(h('div',{class:'empty'},h('b',{},'No scan yet'),'Run a scan from the Scan page first.'));return}
+  const nets=r.networks.filter(n=>n.level!=='none');const focus=(location.hash.split('/')[1]||'');
+  if(!nets.length){box.append(h('div',{class:'empty'},h('b',{},'✓ No evil-twin signs'),'None of the ',String(r.counts.networks),' network names in the scan from ',when(r.scan.finished,true),' shows signs of an evil twin.'));return}
+  for(const n of nets){const ref=n.aps.find(a=>a.inventory==='approved')||[...n.aps].sort((x,y)=>(y.scans_seen||0)-(x.scans_seen||0))[0];
+    const card=h('article',{class:'twin',id:'twin-'+encodeURIComponent(n.ssid)},
+      h('div',{class:'twin-head'},h('h2',{},n.ssid),h('span',{class:'twin-level '+n.level},LEVEL[n.level].mark+' '+LEVEL[n.level].word),h('span',{class:'muted small'},`${n.aps.length} access points · compared with ${ref.bssid}`+(ref.inventory==='approved'?' (approved)':' (seen longest)'))),
+      h('ul',{class:'signs'},n.signs.map(s=>h('li',{},mark(s.level),h('span',{},s.text)))));
+    const thead=h('thead',{},h('tr',{},h('th',{scope:'col'},'Field'),n.aps.map(a=>h('th',{scope:'col',class:'colhead'},a.bssid,h('small',{},a===ref?'Reference':(a.flag!=='none'?LEVEL[a.flag].mark+' flagged':''))))));
+    const tbody=h('tbody',{},ROWS.map(([label,fn,cmp])=>h('tr',{},h('th',{scope:'row'},label),n.aps.map(a=>{const v=fn(a);return h('td',{class:cmp&&a!==ref&&v!==fn(ref)?'diff':''},v)}))));
+    card.append(h('div',{class:'lens-wrap'},h('table',{class:'lens'},thead,tbody)),
+      h('div',{class:'lens-actions'},n.aps.filter(a=>a.inventory!=='approved').map(a=>h('button',{type:'button',onclick:()=>addToInventory(a)},'Add '+a.bssid+' to inventory')),n.aps.map(a=>h('button',{type:'button',onclick:()=>go('aps',a.bssid)},'Fingerprint of '+a.bssid))));
+    box.append(card)}
+  if(focus){const el=document.getElementById('twin-'+focus);if(el)el.scrollIntoView({block:'start'})}}
+
+// ---------- Fingerprints page ----------
+S.aps=[];S.apSel=null;
+async function loadAps(){S.aps=await api('/api/aps');const arg=decodeURIComponent(location.hash.split('/')[1]||'');renderAps();if(arg)showAp(arg);else if(!S.apSel)$('apDetail').replaceChildren(h('p',{class:'muted'},'Select an access point to see its fingerprint history.'))}
+$('apFilter').oninput=()=>renderAps();
+function renderAps(){const q=$('apFilter').value.trim().toLowerCase();const list=S.aps.filter(a=>!q||(a.ssid||'').toLowerCase().includes(q)||a.bssid.includes(q));
+  $('apCount').textContent=`${list.length} of ${S.aps.length} access points`;
+  if(!S.aps.length){$('apTable').replaceChildren(h('div',{class:'empty'},h('b',{},'No fingerprints yet'),'Every scan adds the access points it sees.'));return}
+  const rows=list.map(a=>{const tr=h('tr',{tabindex:'0','aria-selected':String(a.bssid===S.apSel),onclick:()=>go('aps',a.bssid),onkeydown:e=>{if(e.key==='Enter')go('aps',a.bssid)}},
+    h('td',{},sigCell(a.rssi)),h('td',{},a.ssid||h('span',{class:'muted'},'Hidden')),h('td',{class:'mono'},a.bssid),h('td',{},secCell(a.fp)),h('td',{},gen(a.fp,a.band?[a.band]:[])),
+    h('td',{},a.versions>1?h('span',{class:'badge some'},`? ${a.versions} versions`):h('span',{class:'badge ok'},'✓ 1 version')),h('td',{},String(a.scans)),h('td',{},ago(a.last_seen)));return tr});
+  $('apTable').replaceChildren(h('div',{class:'tablewrap'},h('table',{class:'lib'},h('thead',{},h('tr',{},['Signal','Name','Address','Security','Wi-Fi','Fingerprint','Scans','Last seen'].map(x=>h('th',{scope:'col'},x)))),h('tbody',{},rows))))}
+const FPF=[['ssid','Name'],['security','Security'],['pmf','Mgmt-frame protection'],['protocol','Capabilities'],['beacon_interval','Beacon interval (TU)'],['vendor_elements','Vendor tags'],['rates','Rates (×0.5 Mb/s)'],['country','Country'],['source','Read from']];
+async function showAp(bssid){S.apSel=bssid;renderAps();const box=$('apDetail');try{const d=await api('/api/aps/'+encodeURIComponent(bssid));
+  const vers=d.fingerprints.map((f,i)=>{const prev=d.fingerprints[i-1]?.data;return h('div',{class:'fpver'},h('b',{},i===0?'First fingerprint':'Version '+(i+1)),' ',h('span',{class:'muted small'},'from ',when(f.first_seen),` · ${f.sightings} sightings`),
+    h('dl',{},FPF.map(([k,l])=>{const v=Array.isArray(f.data[k])?f.data[k].join(' '):f.data[k];const pv=prev?(Array.isArray(prev[k])?prev[k].join(' '):prev[k]):v;return [h('dt',{},l),h('dd',{class:prev&&pv!==v?'changed':''},v==null||v===''?'—':String(v))]})))});
+  box.replaceChildren(h('h2',{class:'mono',style:'font-size:16px;margin-bottom:4px'},d.bssid),h('p',{class:'muted small',style:'margin-bottom:14px'},d.fingerprints.length>1?`? The fingerprint changed ${d.fingerprints.length-1} time${d.fingerprints.length>2?'s':''}. Changed values are marked.`:'✓ The fingerprint has not changed.'),
+    ...vers,h('h3',{style:'margin-top:8px'},'Recent sightings'),h('ul',{class:'sightings'},d.recent.map(s=>h('li',{},when(s.seen,true),h('span',{},s.sensor),h('span',{},s.rssi==null?'—':s.rssi+' dBm'),h('span',{},s.channel?'ch '+s.channel:'')))))}
+  catch(e){box.replaceChildren(h('p',{class:'muted'},e.message))}}
+
+// ---------- prefill the inventory from a scanned access point ----------
+S.prefill=null;
+function addToInventory(a){S.prefill=a;go('inventory')}
+const _loadInventory=loadInventory;
+loadInventory=async function(){await _loadInventory();const a=S.prefill;if(!a)return;
+  if(!S.inventory.groups.some(g=>g.ssid===a.ssid)){seg(false);buildFields($('groupFields'),'g_',GROUP,{ssid:a.ssid,effective_at:Date.now()});toast(`Register ${a.ssid} as a protected network first. The access point form follows.`);return}
+  S.prefill=null;seg(true);const fp=a.fp;
+  buildFields($('profileFields'),'p_',PROFILE,{ssid:a.ssid,bssid:a.bssid,security:fp.security&&fp.security!=='legacy-or-unknown'?fp.security:'',pmf:fp.pmf||'',protocol:fp.protocol||'',channel:a.channels?.[0]??'',beacon_interval:fp.beacon_interval??'',effective_at:Date.now()});
+  toast('Prefilled from the scan. Confirm it against an independent record, add that record as the source, then save.');$('profileForm').scrollIntoView({block:'start'})};
+
 // ---------- health ----------
 async function health(){try{const r=await fetch('/healthz');const ok=r.ok;let x={};try{x=await r.json()}catch{}$('healthDot').classList.toggle('off',!ok);$('healthText').textContent=ok?'Local service running':x.reason==='integrity'?'Database integrity check failed':'Database unavailable'}catch{$('healthDot').classList.add('off');$('healthText').textContent='Service not reachable'}}
 
-route();refreshPending();health();
+route();refreshPending();health();if(S.view!=='scan')api('/api/scans/latest').then(r=>{S.scan=r;twinBadge()}).catch(()=>{});
 setInterval(()=>{health();if(S.view==='evidence'&&!document.hidden)loadRuns().catch(()=>{})},15000);
 </script>
 </body>

@@ -26,6 +26,8 @@ def main(argv=None):
         if cmd=='export':a.add_argument('--format',choices=['json','csv'],default='json');a.add_argument('--out',required=True)
     a=s.add_parser('watch',help='Analyze finalized authorized capture files in a local handoff directory');a.add_argument('directory');a.add_argument('--once',action='store_true');a.add_argument('--interval',type=float,default=3)
     a=s.add_parser('serve');a.add_argument('--port',type=int,default=8765);a.add_argument('--host',choices=['127.0.0.1','0.0.0.0'],default='127.0.0.1',help='Use 0.0.0.0 only inside an isolated container with a loopback-only published port')
+    a=s.add_parser('scan',help='Scan nearby access points through the OS Wi-Fi service and store their fingerprints');a.add_argument('--sweeps',type=int,default=3);a.add_argument('--adapter',action='append',help='Adapter id from scan-status (repeatable)')
+    s.add_parser('scan-status',help='Show whether scanning is available and list Wi-Fi adapters')
     a=s.add_parser('demo',help='Seed a fresh database with explicitly synthetic examples')
     args=p.parse_args(argv)
     try:
@@ -65,6 +67,15 @@ def main(argv=None):
             from .webapp import create_app
             if args.host=='0.0.0.0':print('Warning: container bind requires loopback-only host port publishing; no remote authentication is provided.',file=sys.stderr)
             uvicorn.run(create_app(st),host=args.host,port=args.port,proxy_headers=False)
+        elif c=='scan-status':
+            from .scanner import backend_status
+            print_json(backend_status())
+        elif c=='scan':
+            from .scanner import live_scan,ScanUnavailable
+            try:sid=live_scan(st,args.sweeps,args.adapter)
+            except ScanUnavailable as e:print(f'Scanning unavailable: {e}',file=sys.stderr);return 3
+            r=st.scan_result(sid)
+            print_json({'scan_id':sid,'counts':r['counts'],'networks':[{'ssid':n['ssid'],'level':n['level'],'access_points':len(n['aps']),'signs':[x['text'] for x in n['signs']]} for n in r['networks']]})
         elif c=='demo':
             from .demo import seed
             print_json(seed(st))

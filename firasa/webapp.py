@@ -2,7 +2,7 @@
 import re, secrets, json, sqlite3, logging
 from importlib.resources import files
 from fastapi import FastAPI, Request, HTTPException
-from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse
+from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, Response
 from starlette.concurrency import run_in_threadpool
 from .capture import MAX_BYTES,InputError,load_bytes
 from .core import Store,NotFound,export_csv
@@ -26,7 +26,7 @@ def create_app(store:Store):
             if (origin and origin!='http://'+host.lower()) or not secrets.compare_digest(request.headers.get('x-firasa-token',''),token):
                 return JSONResponse({'detail':'Invalid local request token or origin'},status_code=403)
         response=await call_next(request)
-        response.headers['X-Content-Type-Options']='nosniff';response.headers['X-Frame-Options']='DENY';response.headers['Cache-Control']='no-store';response.headers['Referrer-Policy']='no-referrer';response.headers['Content-Security-Policy']="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
+        response.headers['X-Content-Type-Options']='nosniff';response.headers['X-Frame-Options']='DENY';response.headers['Cache-Control']='no-store';response.headers['Referrer-Policy']='no-referrer';response.headers['Content-Security-Policy']="default-src 'none'; img-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
         return response
     @app.exception_handler(InputError)
     async def invalid(request,exc):return JSONResponse({'detail':str(exc)},status_code=404 if isinstance(exc,NotFound) else 400)
@@ -45,6 +45,8 @@ def create_app(store:Store):
         return v
     @app.get('/',response_class=HTMLResponse)
     def home():return files('firasa').joinpath('ui.html').read_text(encoding='utf-8').replace('__LOCAL_TOKEN__',token)
+    @app.get('/favicon.svg')
+    def favicon():return Response(files('firasa').joinpath('favicon.svg').read_bytes(),media_type='image/svg+xml')
     @app.get('/healthz')
     def health():
         try:

@@ -33,3 +33,18 @@ def test_compose_sets_memory_and_pid_limits():
     assert re.search(r'^\s+mem_limit:\s*512m\s*$', COMPOSE, re.M)
     assert re.search(r'^\s+memswap_limit:\s*512m\s*$', COMPOSE, re.M)
     assert re.search(r'^\s+pids_limit:\s*128\s*$', COMPOSE, re.M)
+
+
+def test_favicon_is_same_origin_svg():
+    from fastapi.testclient import TestClient
+    from firasa.core import Store
+    from firasa.webapp import create_app
+    import tempfile
+    assert '<link rel="icon" type="image/svg+xml" href="/favicon.svg">' in UI
+    with tempfile.TemporaryDirectory() as d:
+        c = TestClient(create_app(Store(Path(d) / 'db.sqlite3')), base_url='http://127.0.0.1:8765')
+        r = c.get('/favicon.svg')
+        assert r.status_code == 200 and r.headers['content-type'].startswith('image/svg+xml')
+        assert b'<script' not in r.content and b'href' not in r.content
+        csp = r.headers['content-security-policy']
+        assert "img-src 'self';" in csp and "default-src 'none'" in csp and 'data:' not in csp

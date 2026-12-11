@@ -356,3 +356,4 @@ What changed:
 - **Compose:** the project name is fixed to `firasa`, so the default volume is `firasa_workspace`. `docs/DOCKER.md` explains how to copy data from an old default volume.
 - **Synthetic demo:** the fictional network is now `FIRASA-DEMO`. `examples/synthetic-*.json` were regenerated from the demo, and are still synthetic.
 - **UI:** it uses the FiRasa Essence Mark brand kit v1.0: logo, palette, system fonts, and status glyphs alongside the status colours.
+- **Tab icon:** the kit's 16 px icon is served at `/favicon.svg`, switching to the dark variant in dark mode. The only change to the content security policy is `img-src 'self'`, which allows same-origin images and nothing else: no `data:` URIs and no remote hosts. A test checks the route, its content type and the policy.

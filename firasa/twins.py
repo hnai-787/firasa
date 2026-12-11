@@ -51,22 +51,29 @@ def analyse(aps, snapshot):
                 if changed:
                     sign('strong' if weaker else 'some', 'FINGERPRINT_CHANGED',
                          ('Security got weaker since this address was first seen: ' if weaker else 'Fingerprint changed since this address was first seen: ') + ', '.join(c.replace('_', ' ') for c in changed) + '.', [ap['bssid']])
+        # Network-wide signs point at the access points that are not approved, when an approved one is present.
+        ok = {a['bssid'] for a in members if a['inventory'] == 'approved'}
+        suspects = [a['bssid'] for a in members if a['bssid'] not in ok] if ok and len(ok) < len(members) else [a['bssid'] for a in members]
         secs = {_sec(a['fp']) for a in members}
+        suites = {a['fp'].get('security') for a in members if PROTECTED(a['fp'].get('security'))}
         if len(secs) > 1:
-            sign('strong', 'SECURITY_MISMATCH', 'Access points with this name advertise different security: ' + ' vs '.join(sorted(secs)) + '.', [a['bssid'] for a in members])
+            sign('strong', 'SECURITY_MISMATCH', 'Access points with this name advertise different security: ' + ' vs '.join(sorted(secs)) + '.', suspects)
+        elif len(suites) > 1:
+            sign('some', 'SECURITY_MISMATCH', 'Access points with this name use different encryption or key-management settings. One network normally uses one setting everywhere.', suspects)
         else:
             pmfs = {a['fp'].get('pmf') for a in members if a['fp'].get('pmf')}
             if len(pmfs) > 1:
-                sign('some', 'PMF_MISMATCH', 'Management-frame protection differs between access points with this name.', [a['bssid'] for a in members])
+                sign('some', 'PMF_MISMATCH', 'Management-frame protection differs between access points with this name.', suspects)
             hw = {(a['fp'].get('protocol'), tuple(a['fp'].get('vendor_elements') or ()), a['fp'].get('beacon_interval')) for a in members if a['fp'].get('source') == 'raw-elements'}
             if len(hw) > 1:
-                sign('some', 'HARDWARE_MISMATCH', 'Access points with this name have different hardware fingerprints. This is normal for mixed hardware, so compare them with your inventory.', [a['bssid'] for a in members])
+                sign('some', 'HARDWARE_MISMATCH', 'Access points with this name have different hardware fingerprints. This is normal for mixed hardware, so compare them with your inventory.', suspects)
         for other in known_names - {name}:
             if _norm(other) and _norm(other) == _norm(name):
                 sign('some', 'LOOKALIKE_NAME', f'Name looks like “{other}”.', [a['bssid'] for a in members])
         level = 'strong' if any(s['level'] == 'strong' for s in signs) else 'some' if signs else 'none'
-        flagged = {b for s in signs for b in s['bssids']}
-        for ap in members: ap['flag'] = level if ap['bssid'] in flagged else 'none'
+        for ap in members:
+            mine = {s['level'] for s in signs if ap['bssid'] in s['bssids']}
+            ap['flag'] = 'strong' if 'strong' in mine else 'some' if mine else 'none'
         networks.append({'ssid': name, 'level': level, 'signs': signs, 'aps': sorted(members, key=lambda a: -(a.get('rssi') or -999)),
                          'inventory': 'complete' if group and group['complete'] else 'partial' if group else 'none'})
     rank = {'strong': 0, 'some': 1, 'none': 2}

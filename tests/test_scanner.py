@@ -116,3 +116,17 @@ def test_scan_api_requires_token_and_reports_unavailable(tmp_path, monkeypatch):
     assert r.status_code == 200 and r.json()['counts']['aps'] == 1
     assert c.get('/api/aps/02:00:00:00:00:01').json()['bssid'] == '02:00:00:00:00:01'
     assert c.post('/api/scan', json={'adapters': 'all'}, headers={'x-firasa-token': token}).status_code == 400
+
+RSN_TKIP_MIXED = bytes.fromhex('0100' '000fac02' '0200' '000fac02' '000fac04' '0100' '000fac02' '0000')
+
+def test_cipher_difference_flags_only_the_unapproved_copy(tmp_path, monkeypatch):
+    """Mirrors the live hotspot test: router allows TKIP, the copy is CCMP-only with other vendor tags."""
+    st = Store(tmp_path / 'db.sqlite3')
+    st.add_group({'ssid': 'FIRASA-DEMO', 'complete': True, 'operator': 'test', 'source': 'test record', 'effective_at': 1})
+    st.add_profile({'ssid': 'FIRASA-DEMO', 'bssid': '02:00:00:00:00:01', 'operator': 'test', 'source': 'test record', 'effective_at': 1,
+                    'security': 'RSN:000fac02:000fac02,000fac04:000fac02', 'pmf': 'disabled'})
+    sid = do_scan(st, monkeypatch, [ap('02:00:00:00:00:01', 'FIRASA-DEMO', RSN_TKIP_MIXED), ap('02:00:00:00:00:0a', 'FIRASA-DEMO', vendor=bytes.fromhex('0050f204'))])
+    net = st.scan_result(sid)['networks'][0]
+    assert {(s['code'], s['level']) for s in net['signs']} == {('UNAPPROVED', 'strong'), ('SECURITY_MISMATCH', 'some')}
+    assert all(s['bssids'] == ['02:00:00:00:00:0a'] for s in net['signs'])
+    assert {a['bssid']: a['flag'] for a in net['aps']} == {'02:00:00:00:00:01': 'none', '02:00:00:00:00:0a': 'strong'}

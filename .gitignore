@@ -6,3 +6,6 @@ workspace/
 *.sqlite3*
 *.pcap
 *.pcapng
+
+# Owner network names and addresses from live tests
+local-verification/live-twin-test/

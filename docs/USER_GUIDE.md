@@ -18,25 +18,40 @@ Use Unix UTC seconds in CLI files. The UI uses your browser's local date/time an
 
 ## Live scan
 
-The Scan page asks the operating system's Wi-Fi service for an ordinary scan through each selected adapter and repeats it for the chosen number of passes. Each access point's fingerprint (name, security suite, management-frame protection, Wi-Fi capabilities, beacon interval, supported rates, vendor tags, country) is hashed and stored once; every pass stores a sighting with signal and channel. Signal and channel are not part of the fingerprint, because they change with distance and channel planning. All scan tables are append-only.
+The Scan page asks the operating system's Wi-Fi service for an ordinary scan through each selected adapter and repeats it for the chosen scan length (Quick about 5 s, Standard about 14 s, Thorough about 23 s). Each access point's fingerprint (name, security suite, management-frame protection, Wi-Fi capabilities, beacon interval, supported rates, vendor organisations, country) is hashed and stored once; every pass stores a sighting with signal, channel and beacon-clock offset. Signal, channel and clock are not part of the fingerprint, because they change with distance, channel planning and restarts. Vendor tags are compared by organisation (OUI), because a real access point was measured switching vendor element types between beacons and probe responses. All scan tables are append-only.
 
-Evil-twin signs per network name:
+Each network name gets one of three labels: **Suspicious** (at least one strong sign), **Inconclusive** (only weaker signs) or **No signs found**. No signs is not proof of safety: FiRasa judges only what access points advertise, and a careful copy can look identical.
 
-| Sign | Level |
-|---|---|
-| Access points with the same name use different security (for example, one is open) | strong |
-| Address not in an inventory marked complete | strong (some if the inventory is partial) |
-| Approved address advertising settings that differ from its approved record | strong |
-| A known address's fingerprint changed to weaker security | strong (some for other changes) |
-| Management-frame protection differs between access points | some |
-| Different hardware signatures (vendor tags, rates) under one name | some |
-| Name differs from another nearby name only by lookalike characters | some |
+| Sign | Level | Notes |
+|---|---|---|
+| Access points with the same name use a different class of security (for example, one is open) | strong | A 6 GHz WPA3-only radio beside a WPA2/WPA3 transition network is normal and not compared |
+| Same class of security, but different ciphers or key management | some | |
+| Address not in an inventory marked complete | strong (some if the inventory is partial) | |
+| Approved address advertising settings that differ from its approved record | strong for security or PMF, otherwise some | |
+| A known address's fingerprint changed to weaker security | strong (some for other changes) | |
+| The same address seen on two channels in one pass | strong | Two radios are sharing the address |
+| Beacon clocks under one address disagree by more than 10 s | strong | Measured drift for real access points stayed under 2 s |
+| A new address appears under a name earlier scans saw only from other addresses | some | Not raised when the inventory is complete (UNAPPROVED covers it) |
+| Management-frame protection differs between access points | some | |
+| Different hardware signature on the same band | some | 2.4 GHz and 5 GHz radios of one router are not compared with each other |
+| Name looks identical to another name (Cyrillic or Greek letters, 0 for O, 1 for l, Persian or Urdu letter forms) | some | Case, `-` vs `_`, and accents count as visibly different; names under 4 characters are skipped |
+| Name mixes alphabets (for example Latin and Cyrillic) | some | |
 
-When a scan sees a protected network from the inventory, it also creates an assessment run with provenance `live-scan`, judged by the same policy as imported evidence, so changes on approved access points reach Change review. A scan spans at most one 30-second assessment window; FiRasa waits for the next window if needed. Scans sample only the channels the adapter visited, so an access point missing from a scan is never treated as gone.
+Who a sign points at: when the network has approved access points, network-wide signs name the others. Without an inventory, the access point seen in the most earlier scans is the reference and the newcomers are named. When equally established access points disagree (a mixed mesh seen for the first time), no one is named, except for a pair, where both are. For lookalike names, the newer or unapproved name is flagged, never the original.
+
+Every flagged access point has a **What should I do?** panel with advice for its signs and three actions:
+
+- **It is mine: add to inventory** opens the inventory form prefilled from the scan. FiRasa asks for confirmation first, because approving a copy would hide it. Check the address on your router or controller before saving.
+- **Mark as known neighbour** hides its signs while its fingerprint stays the same, with an optional note. If the fingerprint changes, the signs come back. **Undo** removes the mark. CLI and API: `POST /api/aps/{bssid}/ack` with `{"kind":"neighbour","note":"..."}` or `{"kind":"revoked"}`.
+- **See fingerprint history** shows every version the address has advertised.
+
+On the Evil twins page, a lookalike name is compared column by column with the network it imitates.
+
+When a scan sees a protected network from the inventory, it also creates an assessment run with provenance `live-scan`, judged by the same policy as imported evidence, so changes on approved access points reach Change review. A scan stays inside one 30-second assessment window: FiRasa waits for a fresh window when the planned scan would not fit, and skips remaining passes if the adapter is slow. Scans sample only the channels the adapter visited, so an access point missing from a scan is never treated as gone.
 
 ## 2. Analyze authorized evidence
 
-The UI accepts `.pcap`, `.pcapng`, and `.json`. Select the true provenance. JSON fixtures use this schema:
+The UI accepts `.pcap`, `.pcapng` (up to 32 MiB), and `.json` (up to 4 MiB, because parsed JSON needs many times its size in memory). One import runs at a time. Select the true provenance. JSON fixtures use this schema:
 
 ```json
 {"provenance":"synthetic","observations":[{"timestamp":1760000001,"packet":1,"sensor":"test","ssid":"LAB","bssid":"02:00:00:00:00:01","security":"open","pmf":"disabled","channel":6,"protocol":null,"beacon_interval":100,"quality":"adequate"}]}
@@ -60,7 +75,7 @@ For rejection, submit a JSON review through the UI or CLI:
 {"decision":"rejected","operator":"Lab administrator","source":"Change record not authorized"}
 ```
 
-For approval, use `decision: approved`, independent `operator` and `source`, and a full `profile` object with the same identity and independently established expected configuration and effective date. Do not copy a candidate blindly. CLI: `python -m firasa --db workspace/lab.sqlite3 review CANDIDATE_ID review.json`. If another applicable version supersedes the candidate, reassess before approving. Synthetic input deliberately cannot create operational candidates; test that workflow with approved actual records only. Review form currently uses JSON to make complete profile input explicit.
+For approval, use `decision: approved`, independent `operator` and `source`, and a full `profile` object with the same identity and independently established expected configuration and effective date. Do not copy a candidate blindly. CLI: `python -m firasa --db workspace/lab.sqlite3 review CANDIDATE_ID review.json`. If another applicable version supersedes the candidate, reassess before approving. Synthetic input deliberately cannot create operational candidates; test that workflow with approved actual records only. In the UI, the Change review page shows each candidate's observed and approved values with a form for the full replacement profile; the CLI takes the same review as a JSON file.
 
 ## 5. Export and replay
 

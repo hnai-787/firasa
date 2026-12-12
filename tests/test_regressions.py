@@ -23,7 +23,7 @@ def test_d1_ui_served_as_utf8_independent_of_locale(tmp_path):
     expected = files('firasa').joinpath('ui.html').read_bytes().decode('utf-8')
     token = page.text.split('name="firasa-token" content="', 1)[1].split('"', 1)[0]
     assert page.text == expected.replace('__LOCAL_TOKEN__', token)
-    assert 'FiRasa · Wireless identity' in page.text and 'Â' not in page.text
+    assert 'FiRasa · Evil-twin scanner' in page.text and 'Â' not in page.text
 
 
 def test_d1_manifest_read_as_utf8(tmp_path):

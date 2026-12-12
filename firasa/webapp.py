@@ -29,7 +29,7 @@ def create_app(store:Store):
         if (mutating or request.scope['path'].startswith('/api/')) and ((mutating and origin and origin!='http://'+host.lower()) or not secrets.compare_digest(request.headers.get('x-firasa-token',''),token)):
             return JSONResponse({'detail':'Invalid local request token or origin'},status_code=403)
         response=await call_next(request)
-        response.headers['X-Content-Type-Options']='nosniff';response.headers['X-Frame-Options']='DENY';response.headers['Cache-Control']='no-store';response.headers['Referrer-Policy']='no-referrer';response.headers['Content-Security-Policy']="default-src 'none'; img-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
+        response.headers['X-Content-Type-Options']='nosniff';response.headers['X-Frame-Options']='DENY';response.headers['Cache-Control']='no-store';response.headers['Referrer-Policy']='no-referrer';response.headers['Content-Security-Policy']="default-src 'none'; img-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
         return response
     @app.exception_handler(InputError)
     async def invalid(request,exc):return JSONResponse({'detail':str(exc)},status_code=404 if isinstance(exc,NotFound) else 400)
@@ -48,6 +48,11 @@ def create_app(store:Store):
         return v
     @app.get('/',response_class=HTMLResponse)
     def home():return files('firasa').joinpath('ui.html').read_text(encoding='utf-8').replace('__LOCAL_TOKEN__',token)
+    STATIC={'app.css':'text/css; charset=utf-8','app.js':'text/javascript; charset=utf-8'}
+    @app.get('/static/{name}')
+    def static(name:str):
+        if name not in STATIC:raise HTTPException(404,'Not found')
+        return Response(files('firasa').joinpath('static',name).read_bytes(),media_type=STATIC[name])
     @app.get('/favicon.svg')
     def favicon():return Response(files('firasa').joinpath('favicon.svg').read_bytes(),media_type='image/svg+xml')
     @app.get('/healthz')

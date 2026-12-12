@@ -362,7 +362,7 @@ What changed:
 
 Live scanning is now the primary mode. Offline analysis is unchanged.
 
-- `firasa/scanner.py`: Windows Native Wi-Fi API through ctypes (`WlanScan`, then `WlanGetNetworkBssList` with raw information elements), with `netsh` and Linux `nmcli` text fallbacks. Raw elements are parsed into the existing observation format plus fingerprint traits. A scan is a normal OS scan request; there is no monitor mode, injection or connection.
+- `firasa/scanner.py`: Windows Native Wi-Fi API through ctypes (`WlanScan`, then `WlanGetNetworkBssList` with raw information elements), with a Linux `nmcli` fallback (the `netsh` text fallback was removed in section 13). Raw elements are parsed into the existing observation format plus fingerprint traits. A scan is a normal OS scan request; there is no monitor mode, injection or connection.
 - `firasa/core.py`: append-only `scans`, `fingerprints` (unique hash) and `sightings` tables. A scan touching a protected network also writes a `live-scan` assessment run through the existing policy.
 - `firasa/twins.py`: per-name evil-twin signs (see the user guide table).
 - API: `GET /api/scan/status`, `POST /api/scan` (token required; 409 while a scan runs; 503 when scanning is unavailable), `GET /api/scans`, `/api/scans/latest`, `/api/scans/{id}`, `/api/aps`, `/api/aps/{bssid}`. CLI: `scan`, `scan-status`.
@@ -378,3 +378,29 @@ Executed checks:
 ## 12. Live evil-twin test with the PC hotspot (2026-12-12)
 
 Owner-authorized test on the owner's own two networks: the Windows Mobile Hotspot broadcast a copy of each name with a random WPA2 password, and FiRasa scanned with a separate USB adapter. Both copies were flagged with strong evil-twin signs (unapproved address in a complete inventory, plus a hardware-fingerprint difference), and the live-scan assessment runs marked the hotspot suspicious. Baseline and after-test scans showed no signs. The test found two defects, both fixed with a regression test (`test_cipher_difference_flags_only_the_unapproved_copy`): the approved router was flagged together with the twin, and cipher-suite differences inside WPA2 were not reported. Host tests after the fix: 59 passed. Evidence with the owner's network names is kept in `live-twin-test/`, which is not committed. Not covered: open copies (Windows hotspots require WPA2), cloned addresses, 5 GHz.
+
+## 13. Action plan from the stakeholder reviews (2026-12-12)
+
+Commits adfeef4 (detection and hardening), efcb970 (guided UI, vocabulary, strict CSP), e36f7bf (retention, purge, forget, licence and policies) and a0d6f29 (supply chain, CI, background scanning, alerts, Kismet import, fuzzing). Everything below was executed in this session unless marked otherwise.
+
+**Changes**
+- Detection: per-sighting fingerprints; vendor elements compared by OUI; new signs NEW_ADDRESS, CLONED_ADDRESS, CLOCK_MISMATCH and MIXED_ALPHABETS; band-aware hardware comparison; lookalike skeletons for Cyrillic, Greek, digits and Arabic/Persian/Urdu letter forms; signs name the access point they point at; known-neighbour acknowledgements keyed to the fingerprint hash.
+- Hardening: token required on every `/api/*` call; CSP without inline script or style; bounded Native Wi-Fi reads; 4 MiB JSON cap; one import at a time; `netsh` text fallback removed.
+- Privacy: 90-day default retention (0 to 3650 days, configurable), daily purge with tombstones, per-address forget, live-scan runs keep only inventory names.
+- Background scanning in the server with alerts for new or changed flags; Kismet `.kismet` log import (packets table only, in memory, query-only).
+- Supply chain: base image pinned by digest; runtime, test and build dependencies hash-locked and installed with `--require-hashes`; `pip-audit` found no known vulnerabilities in the locks. CI workflow added (not executed here: there is no GitHub remote in this checkout).
+- mypy was not added: the code has no type annotations, so it would check almost nothing without a typing pass. ruff (pyflakes, bugbear) covers the defects it would catch first.
+
+**Results**
+- Host (Windows 11, Python 3.12): 107 passed. `ruff check`, `ruff format --check` and `prettier --check` clean.
+- Python 3.11.18 (python:3.11-slim container, direct pins): 107 passed on the final code. An earlier run during development had 2 failures from a test expectation that had not yet been updated; it is not counted.
+- Container (`docker build --target test`, hash-locked, `--network none`): 106 passed, 1 skipped (the Compose check, which needs the host). The runtime image installs FiRasa 0.1.0 with `License-Expression: MIT`, runs as UID 10001, and leaves no build files in `/app`.
+- Seeded fuzzing: 3,000 mutated PCAP/PCAPNG inputs, 1,500 damaged Kismet logs and 5,000 random element and nmcli inputs. It found two unhandled errors in damaged Kismet logs (SQLite "malformed" and invalid UTF-8); both are now reported as invalid input.
+- Real adapter (USB, Windows Native Wi-Fi), scratch database, counts only: 3 scans before the OUI fix showed one false FINGERPRINT_CHANGED from vendor element rotation; 3 scans after it, 14 access points each, 0 signs. Final check: one CLI scan and one scan through the background scanner code, 9 access points each, 0 signs, 0 alerts. Beacon clock spread under one address stayed at or below 1.67 s.
+- Browser (fictional seeded database): all 7 pages render with no console errors and no horizontal overflow at 375 px; acknowledgement and undo, lookalike comparison, security picker, retention form, forget and the alerts panel work.
+
+**Not done here (needs the owner or other equipment)**
+- User interviews or usability sessions with real users.
+- A side-by-side benchmark against Kismet in monitor mode, and an independent lab run of `docs/LAB_TEST_PROTOCOL.md`.
+- Hardware tests of CLONED_ADDRESS (needs a device that can clone a BSSID) and of an open copy on separate hardware; these signs are covered only by fictional tests.
+- The root cause of the lost runs in D6 (the integrity check detects it; the cause was not reproduced).

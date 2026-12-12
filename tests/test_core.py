@@ -1,4 +1,4 @@
-import json,sqlite3,copy
+import json,sqlite3,copy,time
 import pytest
 from firasa.capture import load_bytes,InputError,normalize
 from firasa.core import Store,export_csv
@@ -39,7 +39,7 @@ def test_stale_review(store):
     with pytest.raises(InputError):store.review(c['id'],{'decision':'approved','operator':'t','source':'r','profile':{**PROFILE,'channel':44,'effective_at':BASE+60}})
 
 def test_past_knowledge(store):
-    before=store.inventory()['as_of'];store.add_profile({**PROFILE,'channel':44,'effective_at':BASE+60});r=store.run(store.analyze(cap('C1'),before));assert r['output']['events'][0]['verdict']=='inconclusive'
+    before=store.inventory()['as_of'];time.sleep(0.05);store.add_profile({**PROFILE,'channel':44,'effective_at':BASE+60});r=store.run(store.analyze(cap('C1'),before));assert r['output']['events'][0]['verdict']=='inconclusive'
 
 def test_append_only(store):
     with pytest.raises(sqlite3.IntegrityError):

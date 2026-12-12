@@ -9,6 +9,7 @@ from .core import Store,NotFound,export_csv
 from . import scanner
 
 MAX_JSON=64*1024
+MAX_JSON_IMPORT=4*1024*1024  # parsed JSON costs ~25x its size in memory; captures (pcap) stream at up to 32 MiB
 # Validate the raw Host header, not the reconstructed request.url (which a non-'/' request-target can rewrite).
 LOCAL_HOST=re.compile(r'(?:127\.0\.0\.1|localhost|\[::1\])(?::[0-9]{1,5})?',re.IGNORECASE)
 
@@ -22,10 +23,11 @@ def create_app(store:Store):
         host=request.headers.get('host','')
         if not LOCAL_HOST.fullmatch(host) or not request.scope.get('path','').startswith('/'):
             return JSONResponse({'detail':'Loopback only'},status_code=403)
-        if request.method not in ('GET','HEAD'):
-            origin=request.headers.get('origin')
-            if (origin and origin!='http://'+host.lower()) or not secrets.compare_digest(request.headers.get('x-firasa-token',''),token):
-                return JSONResponse({'detail':'Invalid local request token or origin'},status_code=403)
+        mutating=request.method not in ('GET','HEAD')
+        origin=request.headers.get('origin')
+        # Every API call (reads included) needs the per-launch token; only the page, icon and health check are open.
+        if (mutating or request.scope['path'].startswith('/api/')) and ((mutating and origin and origin!='http://'+host.lower()) or not secrets.compare_digest(request.headers.get('x-firasa-token',''),token)):
+            return JSONResponse({'detail':'Invalid local request token or origin'},status_code=403)
         response=await call_next(request)
         response.headers['X-Content-Type-Options']='nosniff';response.headers['X-Frame-Options']='DENY';response.headers['Cache-Control']='no-store';response.headers['Referrer-Policy']='no-referrer';response.headers['Content-Security-Policy']="default-src 'none'; img-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
         return response
@@ -101,9 +103,18 @@ def create_app(store:Store):
     async def profile(request:Request):return {'profile_version':await run_in_threadpool(store.add_profile,await body(request))}
     @app.post('/api/candidates/{cid}/review')
     async def review(cid:int,request:Request):return {'approved_profile_id':await run_in_threadpool(store.review,cid,await body(request))}
+    @app.post('/api/aps/{bssid}/ack')
+    async def ack(bssid:str,request:Request):
+        v=await body(request)
+        return await run_in_threadpool(store.acknowledge,bssid,v.get('kind','neighbour'),v.get('note'))
+    import_slot=threading.BoundedSemaphore(1)
     @app.post('/api/import')
     async def ingest(request:Request,name:str,provenance:str='recorded'):
-        data=await bounded(request,MAX_BYTES)
-        cap=await run_in_threadpool(load_bytes,data,name,provenance)
-        return {'run_id':await run_in_threadpool(store.analyze,cap)}
+        if not 1<=len(name)<=200 or any(ord(ch)<32 for ch in name):raise InputError('Invalid file name')
+        if not import_slot.acquire(blocking=False):raise HTTPException(409,'Another import is running. Try again when it finishes.')
+        try:
+            data=await bounded(request,MAX_JSON_IMPORT if name.lower().endswith('.json') else MAX_BYTES)
+            cap=await run_in_threadpool(load_bytes,data,name,provenance)
+            return {'run_id':await run_in_threadpool(store.analyze,cap)}
+        finally:import_slot.release()
     return app

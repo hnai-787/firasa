@@ -7,8 +7,9 @@ from firasa.evaluation import metrics,evaluate
 
 def test_web(tmp_path):
     st=Store(tmp_path/'test.sqlite3');seed(st);c=TestClient(create_app(st),base_url='http://127.0.0.1:8765');page=c.get('/');assert page.status_code==200 and 'FiRasa' in page.text
-    token=re.search(r"const token='([^']+)'",page.text).group(1);hdr={'x-firasa-token':token}
-    assert c.get('/api/runs').status_code==200;assert c.get('/api/runs/1/replay').json()['match'];assert c.get('/api/runs/1/export/csv').status_code==200
+    token=re.search(r'name="firasa-token" content="([^"]+)"',page.text).group(1);hdr={'x-firasa-token':token}
+    assert c.get('/api/runs').status_code==403
+    assert c.get('/api/runs',headers=hdr).status_code==200;assert c.get('/api/runs/1/replay',headers=hdr).json()['match'];assert c.get('/api/runs/1/export/csv',headers=hdr).status_code==200
     assert c.post('/api/groups',json=GROUP).status_code==403
     assert c.post('/api/groups',json=GROUP,headers={**hdr,'origin':'https://not-local.test'}).status_code==403
     assert c.get('/',headers={'host':'example.com'}).status_code==403

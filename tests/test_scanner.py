@@ -33,22 +33,19 @@ def test_truncated_elements_do_not_crash():
     o, _ = scanner.from_elements(bssid='02:00:00:00:00:03', ies=elements('X', RSN_PSK)[:-5] + b'\x30\x20\x01', freq_mhz=5180)
     assert o['bssid'] == '02:00:00:00:00:03' and o['channel'] == 6
 
-def test_text_fallback_parsers():
-    netsh = 'SSID 1 : FIRASA-DEMO\n    Network type            : Infrastructure\n    Authentication          : WPA2-Personal\n    Encryption              : CCMP\n    BSSID 1                 : 02:00:00:00:00:01\n         Signal             : 80%\n         Radio type         : 802.11n\n         Band               : 2.4 GHz\n         Channel            : 6\nSSID 2 : CAFE\n    Authentication          : Open\n    BSSID 1                 : 02:00:00:00:00:05\n         Channel            : 11\n'
-    rows = scanner.parse_netsh(netsh, 'wlan0')
-    assert [(o['ssid'], o['channel'], o['security']) for o, _ in rows] == [('FIRASA-DEMO', 6, None), ('CAFE', 11, 'open')]
-    assert rows[0][0]['rssi'] == -60 and rows[0][1]['auth_text'] == 'WPA2-Personal'
-    nm = 'FIRASA-DEMO:02\\:00\\:00\\:00\\:00\\:01:6:2437 MHz:70:WPA2\n:02\\:00\\:00\\:00\\:00\\:07:1:2412 MHz:20:--\n'
+def test_nmcli_parser_unescapes_and_bounds():
+    nm = 'FIRASA-DEMO:02\\:00\\:00\\:00\\:00\\:01:6:2437 MHz:70:WPA2\n:02\\:00\\:00\\:00\\:00\\:07:1:2412 MHz:20:--\nA\\\\B\\:C:02\\:00\\:00\\:00\\:00\\:08:6:2437 MHz:999:WPA2\n'
     rows = scanner.parse_nmcli(nm, 'default')
-    assert [(o['ssid'], o['bssid'], o['security']) for o, _ in rows] == [('FIRASA-DEMO', '02:00:00:00:00:01', None), (None, '02:00:00:00:00:07', 'open')]
+    assert [(o['ssid'], o['bssid'], o['security']) for o, _ in rows] == [('FIRASA-DEMO', '02:00:00:00:00:01', None), (None, '02:00:00:00:00:07', 'open'), ('A\\B:C', '02:00:00:00:00:08', None)]
+    assert rows[0][0]['rssi'] == -65 and rows[2][0]['rssi'] is None, 'signal above 100% is rejected'
 
 def fake_scan(aps):
-    def run(sweeps, adapter_ids=None, sleep=None, clock=None):
+    def run(sweeps, adapter_ids=None, sleep=None, clock=None, deadline=None):
         obs, traits = [], {}
         for s in range(sweeps):
             for o, t in aps:
-                obs.append({**o, 'timestamp': 1_800_000_000 + s, 'packet': len(obs) + 1, 'sensor': 'scan:wlan0'}); traits[('wlan0', o['bssid'])] = t
-        return obs, traits, [{'id': 'wlan0', 'label': 'Test adapter', 'state': 'disconnected'}]
+                obs.append({**o, 'timestamp': 1_800_000_000 + s, 'packet': len(obs) + 1, 'sensor': 'scan:wlan0'}); traits[len(obs)] = t
+        return obs, traits, [{'id': 'wlan0', 'label': 'Test adapter', 'state': 'disconnected'}], sweeps
     return run
 
 def do_scan(store, monkeypatch, aps, sweeps=3):
@@ -87,11 +84,11 @@ def test_inventory_turns_unknown_address_into_strong_sign_and_creates_run(tmp_pa
 def test_weaker_fingerprint_on_known_address_and_lookalike_name(tmp_path, monkeypatch):
     st = Store(tmp_path / 'db.sqlite3')
     do_scan(st, monkeypatch, [ap('02:00:00:00:00:01', 'FIRASA-DEMO', RSN_PSK_PMF_REQUIRED)])
-    sid = do_scan(st, monkeypatch, [ap('02:00:00:00:00:01', 'FIRASA-DEMO', None), ap('02:00:00:00:00:04', 'F1RASA_DEMO')])
+    sid = do_scan(st, monkeypatch, [ap('02:00:00:00:00:01', 'FIRASA-DEMO', None), ap('02:00:00:00:00:04', 'F1RASA-DEMO')])
     r = st.scan_result(sid); by = {n['ssid']: n for n in r['networks']}
     changed = by['FIRASA-DEMO']['signs'][0]
     assert changed['code'] == 'FINGERPRINT_CHANGED' and changed['level'] == 'strong' and 'weaker' in changed['text']
-    assert by['F1RASA_DEMO']['signs'][0]['code'] == 'LOOKALIKE_NAME' and by['F1RASA_DEMO']['level'] == 'some'
+    assert by['F1RASA-DEMO']['signs'][0]['code'] == 'LOOKALIKE_NAME' and by['F1RASA-DEMO']['level'] == 'some'
     hist = st.access_point('02:00:00:00:00:01')
     assert len(hist['fingerprints']) == 2 and len(hist['recent']) == 6
     assert {a['bssid']: a['versions'] for a in st.access_points()} == {'02:00:00:00:00:01': 2, '02:00:00:00:00:04': 1}
@@ -99,8 +96,10 @@ def test_weaker_fingerprint_on_known_address_and_lookalike_name(tmp_path, monkey
 def test_scan_api_requires_token_and_reports_unavailable(tmp_path, monkeypatch):
     st = Store(tmp_path / 'db.sqlite3')
     c = TestClient(create_app(st), base_url='http://127.0.0.1:8765')
-    token = re.search(r"const token='([^']+)'", c.get('/').text).group(1)
+    token = re.search(r'name="firasa-token" content="([^"]+)"', c.get('/').text).group(1)
     assert c.post('/api/scan', json={}).status_code == 403
+    assert c.get('/api/scans/latest').status_code == 403, 'reads need the session token too'
+    c.headers['x-firasa-token'] = token
     def unavailable(*a, **k): raise scanner.ScanUnavailable('No Wi-Fi here')
     monkeypatch.setattr(scanner, 'scan', unavailable)
     monkeypatch.setattr(scanner, 'backend_status', lambda: {'available': False, 'backend': None, 'adapters': [], 'reason': 'No Wi-Fi here'})

@@ -21,7 +21,7 @@ def test_d1_ui_served_as_utf8_independent_of_locale(tmp_path):
     # D1: ui.html was read with the platform default encoding (cp1252 on Windows) -> mojibake.
     page = client(tmp_path).get('/')
     expected = files('firasa').joinpath('ui.html').read_bytes().decode('utf-8')
-    token = page.text.split("const token='", 1)[1].split("'", 1)[0]
+    token = page.text.split('name="firasa-token" content="', 1)[1].split('"', 1)[0]
     assert page.text == expected.replace('__LOCAL_TOKEN__', token)
     assert 'FiRasa · Wireless identity' in page.text and 'Â' not in page.text
 
@@ -48,7 +48,7 @@ def test_d2_test_only_hostname_not_trusted(tmp_path):
 
 def test_d2_mutation_origin_must_match_validated_host(tmp_path):
     c = client(tmp_path)
-    token = c.get('/').text.split("const token='", 1)[1].split("'", 1)[0]
+    token = c.get('/').text.split('name="firasa-token" content="', 1)[1].split('"', 1)[0]
     h = {'x-firasa-token': token}
     assert c.post('/api/groups', json={}, headers={**h, 'origin': 'http://localhost:8765'}).status_code == 403
     assert c.post('/api/groups', json={}, headers={**h, 'origin': 'null'}).status_code == 403
@@ -57,6 +57,7 @@ def test_d2_mutation_origin_must_match_validated_host(tmp_path):
 
 def test_d3_missing_run_is_404(tmp_path):
     c = client(tmp_path, demo=True)
+    c.headers['x-firasa-token'] = c.get('/').text.split('name="firasa-token" content="', 1)[1].split('"', 1)[0]
     assert c.get('/api/runs/999').status_code == 404
     assert c.get('/api/runs/999/replay').status_code == 404
     assert c.get('/api/runs/999/export/json').status_code == 404

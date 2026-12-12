@@ -3,6 +3,7 @@ import hashlib, json, math, re, struct
 from pathlib import Path
 
 MAX_BYTES = 32 * 1024 * 1024
+MAX_JSON_BYTES = 4 * 1024 * 1024
 MAX_PACKETS = 100_000
 MAX_OBSERVATIONS = 20_000
 LINKS = {105, 127}
@@ -176,6 +177,7 @@ def load_bytes(data, name, provenance='recorded'):
     if provenance not in ('recorded','synthetic','authorized-export'): raise InputError('Invalid provenance')
     obs=[]; stats={'packets':0,'ignored':0,'errors':0,'unsupported':0,'coverage':'unknown','warnings':[]}; stamps=[]
     if name.lower().endswith('.json'):
+        if len(data)>MAX_JSON_BYTES: raise InputError('JSON input exceeds 4 MiB')
         try: doc=json.loads(data)
         except (ValueError,UnicodeError,RecursionError) as e: raise InputError('Invalid JSON') from e
         if not isinstance(doc,dict) or not isinstance(doc.get('observations'),list): raise InputError('Expected observations array')

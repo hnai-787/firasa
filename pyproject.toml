@@ -21,3 +21,10 @@ firasa = ["ui.html", "favicon.svg", "static/*.css", "static/*.js"]
 testpaths = ["tests"]
 [tool.setuptools.packages.find]
 include = ["firasa*"]
+[tool.ruff]
+line-length = 140
+target-version = "py311"
+extend-exclude = ["local-verification"]
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "B", "W"]
+ignore = ["E731"]

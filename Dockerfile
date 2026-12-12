@@ -1,5 +1,6 @@
 # syntax=docker/dockerfile:1
-FROM python:3.13-slim AS runtime
+# Base image pinned by digest (python:3.13-slim, multi-arch index). Update with: docker pull python:3.13-slim && docker image inspect python:3.13-slim --format '{{index .RepoDigests 0}}'
+FROM python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7 AS runtime
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
@@ -8,12 +9,14 @@ WORKDIR /app
 RUN groupadd --gid 10001 firasa \
     && useradd --uid 10001 --gid 10001 --create-home --shell /usr/sbin/nologin firasa \
     && install -d -m 0750 -o firasa -g firasa /data
-COPY requirements-docker.txt ./
-RUN python -m pip install --no-cache-dir -r requirements-docker.txt
-COPY pyproject.toml ./
+# Every dependency, including transitive ones and the build backend, is installed only if its hash matches the lock.
+COPY requirements-docker.lock requirements-build.lock ./
+RUN python -m pip install --no-cache-dir --require-hashes -r requirements-docker.lock \
+    && python -m pip install --no-cache-dir --require-hashes -r requirements-build.lock
+COPY pyproject.toml README.md LICENSE ./
 COPY firasa/ ./firasa/
-RUN python -m pip install --no-cache-dir --no-deps . \
-    && rm -rf /app/build /app/firasa.egg-info /app/firasa /app/pyproject.toml
+RUN python -m pip install --no-cache-dir --no-deps --no-build-isolation . \
+    && rm -rf /app/build /app/firasa.egg-info /app/firasa /app/pyproject.toml /app/README.md /app/LICENSE /app/requirements-*.lock
 COPY examples/ ./examples/
 COPY fixtures/ ./fixtures/
 USER 10001:10001
@@ -25,8 +28,8 @@ CMD ["--db", "/data/firasa.sqlite3", "serve", "--host", "0.0.0.0", "--port", "87
 
 FROM runtime AS test
 USER root
-COPY requirements-docker-test.txt ./
-RUN python -m pip install --no-cache-dir -r requirements-docker-test.txt
+COPY requirements-docker-test.lock ./
+RUN python -m pip install --no-cache-dir --require-hashes -r requirements-docker-test.lock
 COPY tests/ ./tests/
 USER 10001:10001
 HEALTHCHECK NONE

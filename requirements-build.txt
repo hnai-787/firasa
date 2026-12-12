@@ -1,0 +1,2 @@
+# Build backend for installing FiRasa into the image (pip install --no-build-isolation).
+setuptools>=77

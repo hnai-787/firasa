@@ -15,6 +15,7 @@ CLOCK_GAP_MS = 10_000  # legitimate APs drift by under 2 s within a scan (measur
 MIN_LOOKALIKE = 4
 
 # Visually confusable characters (a practical subset of Unicode UTS #39 confusables).
+# fmt: off
 CONFUSABLE = {
     # Cyrillic
     "а": "a", "в": "b", "е": "e", "ё": "e", "к": "k", "м": "m", "н": "h", "о": "o", "р": "p", "с": "c", "т": "t",
@@ -29,7 +30,8 @@ CONFUSABLE = {
     "0": "O", "1": "l", "I": "l", "|": "l", "5": "S", "$": "S", "@": "a",
     # Arabic-script variants that render alike (Persian/Urdu forms)
     "ی": "ي", "ى": "ي", "ک": "ك", "ہ": "ه", "ھ": "ه", "ۃ": "ة", "ۀ": "ه",
-}  # fmt: skip
+}
+# fmt: on
 ZERO_WIDTH = {"​", "‌", "‍", "⁠", "﻿"}
 
 
@@ -84,6 +86,10 @@ def vendors(fp):
     return tuple(sorted({v[:6] for v in fp.get("vendor_elements") or ()}))
 
 
+def _same(prev, cur, key):
+    return vendors(prev) == vendors(cur) if key == "vendor_elements" else prev.get(key) == cur.get(key)
+
+
 def _age(a):
     return (a.get("scans_seen") or 0, -(a.get("first_seen") or 0))
 
@@ -126,7 +132,7 @@ def analyse(aps, snapshot, known=None, acks=None):
     for name, members in by_name.items():
         signs = []
 
-        def sign(level, code, text, bssids):
+        def sign(level, code, text, bssids, signs=signs):
             if bssids:
                 signs.append({"level": level, "code": code, "text": text, "bssids": sorted(set(bssids))})
 
@@ -145,12 +151,18 @@ def analyse(aps, snapshot, known=None, acks=None):
                     [ap["bssid"]],
                 )
             if p:
-                diffs = [k for k in ("security", "pmf", "protocol", "beacon_interval") if p.get(k) is not None and ap["fp"].get(k) is not None and p[k] != ap["fp"][k]]
+                diffs = [
+                    k
+                    for k in ("security", "pmf", "protocol", "beacon_interval")
+                    if p.get(k) is not None and ap["fp"].get(k) is not None and p[k] != ap["fp"][k]
+                ]
                 if diffs:
                     sign(
                         "strong" if {"security", "pmf"} & set(diffs) else "some",
                         "APPROVED_MISMATCH",
-                        "Uses an approved address but differs from its approved record: " + ", ".join(d.replace("_", " ") for d in diffs) + ".",
+                        "Uses an approved address but differs from its approved record: "
+                        + ", ".join(d.replace("_", " ") for d in diffs)
+                        + ".",
                         [ap["bssid"]],
                     )
             older = [h for h in ap.get("history", []) if h["hash"] != ap["hash"]]
@@ -159,13 +171,20 @@ def analyse(aps, snapshot, known=None, acks=None):
                 weaker = (protected(prev.get("security")) and not protected(ap["fp"].get("security"))) or (
                     prev.get("pmf") == "required" and ap["fp"].get("pmf") != "required"
                 )
-                same = lambda k: vendors(prev) == vendors(ap["fp"]) if k == "vendor_elements" else prev.get(k) == ap["fp"].get(k)  # noqa: E731
-                changed = [k for k in ("security", "pmf", "protocol", "beacon_interval", "vendor_elements", "rates", "country") if not same(k)]
+                changed = [
+                    k
+                    for k in ("security", "pmf", "protocol", "beacon_interval", "vendor_elements", "rates", "country")
+                    if not _same(prev, ap["fp"], k)
+                ]
                 if changed:
                     sign(
                         "strong" if weaker else "some",
                         "FINGERPRINT_CHANGED",
-                        ("Security got weaker since this address was first seen: " if weaker else "Fingerprint changed since this address was first seen: ")
+                        (
+                            "Security got weaker since this address was first seen: "
+                            if weaker
+                            else "Fingerprint changed since this address was first seen: "
+                        )
                         + ", ".join(c.replace("_", " ") for c in changed)
                         + ".",
                         [ap["bssid"]],
@@ -177,7 +196,12 @@ def analyse(aps, snapshot, known=None, acks=None):
                     per_sweep.setdefault(s["seen"], set()).add(s["channel"])
             clash = sorted({c for chans in per_sweep.values() if len(chans) > 1 for c in chans})
             if clash:
-                sign("strong", "CLONED_ADDRESS", f"The same address was seen on channels {', '.join(map(str, clash))} at the same time: two radios are using it.", [ap["bssid"]])
+                sign(
+                    "strong",
+                    "CLONED_ADDRESS",
+                    f"The same address was seen on channels {', '.join(map(str, clash))} at the same time: two radios are using it.",
+                    [ap["bssid"]],
+                )
             offsets = [s["tsf_offset_ms"] for s in ap.get("sweeps", []) if s.get("tsf_offset_ms") is not None]
             if len(offsets) >= 2 and max(offsets) - min(offsets) > CLOCK_GAP_MS:
                 gap = (max(offsets) - min(offsets)) / 1000
@@ -193,13 +217,18 @@ def analyse(aps, snapshot, known=None, acks=None):
             fresh = [a["bssid"] for a in members if a.get("new") and a["bssid"] not in before and a["bssid"] not in approved]
             sign("some", "NEW_ADDRESS", "A new access point appeared under a name that earlier scans saw only from other addresses.", fresh)
         # Network-wide comparisons, band-aware: a 6 GHz WPA3-only radio beside a WPA2/WPA3 transition network is normal.
-        has_sae = lambda a: any(SAE_AKMS & _akms(b["fp"]) for b in members if b is not a)  # noqa: E731
-        comparable = [a for a in members if not (_six_ghz_sae(a) and has_sae(a))]
+        sae = [a for a in members if SAE_AKMS & _akms(a["fp"])]
+        comparable = [a for a in members if not (_six_ghz_sae(a) and any(b is not a for b in sae))]
         classes = {_sec_class(a["fp"]) for a in comparable}
         if len(classes) > 1:
             weak = [a["bssid"] for a in comparable if not protected(a["fp"].get("security"))]
             odd = _odd_ones(comparable, lambda a: _sec_class(a["fp"]), approved, fallback=weak or None)
-            sign("strong", "SECURITY_MISMATCH", "Access points with this name advertise different security: " + " vs ".join(sorted(classes)) + ".", odd)
+            sign(
+                "strong",
+                "SECURITY_MISMATCH",
+                "Access points with this name advertise different security: " + " vs ".join(sorted(classes)) + ".",
+                odd,
+            )
         else:
             suites = [a for a in comparable if protected(a["fp"].get("security"))]
             if len({a["fp"]["security"] for a in suites}) > 1:
@@ -211,15 +240,27 @@ def analyse(aps, snapshot, known=None, acks=None):
                 )
             pmf_aps = [a for a in comparable if a["fp"].get("pmf")]
             if len({a["fp"]["pmf"] for a in pmf_aps}) > 1:
-                sign("some", "PMF_MISMATCH", "Management-frame protection differs between access points with this name.", _odd_ones(pmf_aps, lambda a: a["fp"]["pmf"], approved))
+                sign(
+                    "some",
+                    "PMF_MISMATCH",
+                    "Management-frame protection differs between access points with this name.",
+                    _odd_ones(pmf_aps, lambda a: a["fp"]["pmf"], approved),
+                )
         if not any(x["code"] == "SECURITY_MISMATCH" for x in signs):
             # Compared within one band only: one router's 2.4 GHz and 5 GHz radios legitimately advertise different capabilities.
             odd_hw = []
             raw = [a for a in members if a["fp"].get("source") == "raw-elements"]
             for band in sorted({b for a in raw for b in a.get("bands", [])}):
                 in_band = [a for a in raw if band in a.get("bands", [])]
-                odd_hw += _odd_ones(in_band, lambda a: (a["fp"].get("protocol"), vendors(a["fp"]), a["fp"].get("beacon_interval")), approved)
-            sign("some", "HARDWARE_MISMATCH", "Hardware fingerprint differs from the other access points with this name on the same band.", odd_hw)
+                odd_hw += _odd_ones(
+                    in_band, lambda a: (a["fp"].get("protocol"), vendors(a["fp"]), a["fp"].get("beacon_interval")), approved
+                )
+            sign(
+                "some",
+                "HARDWARE_MISMATCH",
+                "Hardware fingerprint differs from the other access points with this name on the same band.",
+                odd_hw,
+            )
         # Lookalike names: flag the newer or unapproved one, never both.
         sk = skeleton(name)
         imitates = None
@@ -243,7 +284,12 @@ def analyse(aps, snapshot, known=None, acks=None):
             sign("some", "LOOKALIKE_NAME", f"Name looks like “{other}”.", [a["bssid"] for a in members])
         mixed = scripts(name) & {"LATIN", "CYRILLIC", "GREEK"}
         if len(mixed) > 1:
-            sign("some", "MIXED_ALPHABETS", "Name mixes " + " and ".join(sorted(s.title() for s in mixed)) + " letters, a common way to imitate a name.", [a["bssid"] for a in members])
+            sign(
+                "some",
+                "MIXED_ALPHABETS",
+                "Name mixes " + " and ".join(sorted(s.title() for s in mixed)) + " letters, a common way to imitate a name.",
+                [a["bssid"] for a in members],
+            )
         # Acknowledged access points (marked by the operator as a known neighbour) raise no flag
         # while their fingerprint is unchanged; a changed fingerprint brings the flag back.
         for ap in members:

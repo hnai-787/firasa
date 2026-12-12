@@ -49,13 +49,21 @@ On the Evil twins page, a lookalike name is compared column by column with the n
 
 When a scan sees a protected network from the inventory, it also creates an assessment run with provenance `live-scan`, judged by the same policy as imported evidence, so changes on approved access points reach Change review. A scan stays inside one 30-second assessment window: FiRasa waits for a fresh window when the planned scan would not fit, and skips remaining passes if the adapter is slow. Scans sample only the channels the adapter visited, so an access point missing from a scan is never treated as gone.
 
+### Background scanning and alerts
+
+Turn on **Scan in the background every** on the Scan page and choose 1, 5, 15, 30 or 60 minutes (the API accepts 1 to 1440). The FiRasa server runs these scans itself, so they continue with the browser closed, for as long as `firasa serve` runs. They use the adapters and scan length selected when the switch was turned on. The setting is saved and resumes after a restart. A background scan never overlaps a manual one: if a scan is already running, that slot is skipped.
+
+After every scan (manual, background or `firasa scan`), an alert is raised for each access point that is flagged and was not flagged the same way in the previous scan. Repeating the same sign does not raise a new alert. Unread alerts appear at the top of the Evil twins page and as a notice in any open page. **Mark all as read** clears them. Alerts follow the retention period, and forgetting an access point deletes its alerts. API: `GET/POST /api/autoscan` (`enabled`, `interval_minutes`, `sweeps`, `adapters`), `GET /api/alerts`, `POST /api/alerts/read` with an optional `upto` alert id.
+
 ## 2. Analyze authorized evidence
 
-The UI accepts `.pcap`, `.pcapng` (up to 32 MiB), and `.json` (up to 4 MiB, because parsed JSON needs many times its size in memory). One import runs at a time. Select the true provenance. JSON fixtures use this schema:
+The UI accepts `.pcap`, `.pcapng`, Kismet `.kismet` logs (up to 32 MiB), and `.json` (up to 4 MiB, because parsed JSON needs many times its size in memory). One import runs at a time. Select the true provenance. JSON fixtures use this schema:
 
 ```json
 {"provenance":"synthetic","observations":[{"timestamp":1760000001,"packet":1,"sensor":"test","ssid":"LAB","bssid":"02:00:00:00:00:01","security":"open","pmf":"disabled","channel":6,"protocol":null,"beacon_interval":100,"quality":"adequate"}]}
 ```
+
+A Kismet log is an SQLite database. FiRasa reads only its `packets` table (a real table, never a view), takes the 802.11 frames and decodes them with the same parser as PCAP input; the database is opened in memory, read-only, and nothing else in it is used. Kismet must have packet logging enabled, which is its default for `.kismet` logs. Each frame's Kismet data source becomes its sensor.
 
 Only defined observation fields are retained. `sensor`, `packet`, `timestamp`, `bssid`, and available fields identify evidence. Missing values must remain null, not guessed. `quality` is `adequate` or `partial`; it describes the observation, not the entire environment. Optional `coverage_intervals` list entries contain `sensor`, `channel`, `start`, `end`, `status` (`observed` or `gap`), and `source`. These are explicitly operator-declared and unverified. Example formats in `fixtures/` are synthetic. Never relabel synthetic metadata as a real capture. PCAP raw files can contain other sensitive traffic; restrict access before import and preserve raw files separately only where authorized.
 

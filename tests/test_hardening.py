@@ -1,4 +1,5 @@
 """Scan failures, input limits and the scan window (review findings from QA and Security)."""
+
 import json
 import re
 import subprocess

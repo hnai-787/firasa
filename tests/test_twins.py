@@ -1,4 +1,5 @@
 """Evil-twin sign rules: false alarms the stakeholder review found, and the new signs. Identities are fictional."""
+
 from firasa import scanner
 from firasa.core import Store
 from firasa.twins import analyse, skeleton
@@ -10,9 +11,40 @@ SAE = "RSN:000fac04:000fac04:000fac08"
 EMPTY = {"groups": [], "profiles": []}
 
 
-def mk(bssid, name, security=WPA2, pmf="disabled", band="2.4 GHz", protocol="HT", vendor=("00101802",), scans=1, first=100.0, new=False, sweeps=()):
-    fp = {"security": security, "pmf": pmf, "protocol": protocol, "vendor_elements": list(vendor), "beacon_interval": 100, "source": "raw-elements"}
-    return {"bssid": bssid, "ssid": name, "hash": bssid[-2:], "fp": fp, "bands": [band], "scans_seen": scans, "first_seen": first, "new": new, "history": [], "sweeps": list(sweeps), "rssi": -50}
+def mk(
+    bssid,
+    name,
+    security=WPA2,
+    pmf="disabled",
+    band="2.4 GHz",
+    protocol="HT",
+    vendor=("00101802",),
+    scans=1,
+    first=100.0,
+    new=False,
+    sweeps=(),
+):
+    fp = {
+        "security": security,
+        "pmf": pmf,
+        "protocol": protocol,
+        "vendor_elements": list(vendor),
+        "beacon_interval": 100,
+        "source": "raw-elements",
+    }
+    return {
+        "bssid": bssid,
+        "ssid": name,
+        "hash": bssid[-2:],
+        "fp": fp,
+        "bands": [band],
+        "scans_seen": scans,
+        "first_seen": first,
+        "new": new,
+        "history": [],
+        "sweeps": list(sweeps),
+        "rssi": -50,
+    }
 
 
 def codes(nets, name):
@@ -20,7 +52,9 @@ def codes(nets, name):
 
 
 def test_dual_band_router_is_not_a_hardware_mismatch():
-    nets = analyse([mk("02:00:00:00:00:01", "Home", protocol="HT"), mk("02:00:00:00:00:02", "Home", protocol="HT,VHT,HE", band="5 GHz")], EMPTY)
+    nets = analyse(
+        [mk("02:00:00:00:00:01", "Home", protocol="HT"), mk("02:00:00:00:00:02", "Home", protocol="HT,VHT,HE", band="5 GHz")], EMPTY
+    )
     assert codes(nets, "Home") == set()
 
 
@@ -35,10 +69,18 @@ def test_newcomer_with_other_hardware_is_named_not_the_established_router():
 
 
 def test_6ghz_wpa3_only_radio_beside_transition_network_is_normal():
-    nets = analyse([mk("02:00:00:00:00:01", "Home", TRANSITION, "capable"), mk("02:00:00:00:00:02", "Home", SAE, "required", band="6 GHz", protocol="HE")], EMPTY)
+    nets = analyse(
+        [
+            mk("02:00:00:00:00:01", "Home", TRANSITION, "capable"),
+            mk("02:00:00:00:00:02", "Home", SAE, "required", band="6 GHz", protocol="HE"),
+        ],
+        EMPTY,
+    )
     assert codes(nets, "Home") == set()
     # The same SAE-only setting on 2.4 GHz is still compared.
-    nets = analyse([mk("02:00:00:00:00:01", "Home", TRANSITION, "capable", scans=4), mk("02:00:00:00:00:02", "Home", SAE, "required")], EMPTY)
+    nets = analyse(
+        [mk("02:00:00:00:00:01", "Home", TRANSITION, "capable", scans=4), mk("02:00:00:00:00:02", "Home", SAE, "required")], EMPTY
+    )
     assert ("SECURITY_MISMATCH", ("02:00:00:00:00:02",)) in codes(nets, "Home")
 
 
@@ -129,7 +171,9 @@ def test_clock_offsets_and_per_sighting_fingerprints_are_stored(tmp_path, monkey
     monkeypatch.setattr(scanner, "scan", run)
     sid = scanner.live_scan(st, 2, sleep=lambda s: None, clock=lambda: 1_800_000_000.0)
     with st.db() as c:
-        assert c.execute("SELECT COUNT(DISTINCT fingerprint_id) FROM sightings").fetchone()[0] == 2, "each sighting keeps its own fingerprint"
+        assert c.execute("SELECT COUNT(DISTINCT fingerprint_id) FROM sightings").fetchone()[0] == 2, (
+            "each sighting keeps its own fingerprint"
+        )
     a = st.scan_result(sid)["networks"][0]
     assert {s["code"] for s in a["signs"]} >= {"CLOCK_MISMATCH"} and a["aps"][0]["tsf_spread_ms"] == 7_199_990.0
 
@@ -139,7 +183,9 @@ def test_reopening_an_old_database_adds_the_clock_column(tmp_path):
 
     path = tmp_path / "old.sqlite3"
     with sqlite3.connect(path) as c:
-        c.execute("CREATE TABLE sightings(id INTEGER PRIMARY KEY, scan_id INTEGER NOT NULL, fingerprint_id INTEGER NOT NULL, seen REAL NOT NULL, sensor TEXT NOT NULL, rssi INTEGER, channel INTEGER, band TEXT)")
+        c.execute(
+            "CREATE TABLE sightings(id INTEGER PRIMARY KEY, scan_id INTEGER NOT NULL, fingerprint_id INTEGER NOT NULL, seen REAL NOT NULL, sensor TEXT NOT NULL, rssi INTEGER, channel INTEGER, band TEXT)"
+        )
     Store(path)
     with sqlite3.connect(path) as c:
         assert "tsf_offset_ms" in {r[1] for r in c.execute("PRAGMA table_info(sightings)")}
@@ -157,5 +203,7 @@ def test_vendor_element_types_that_rotate_are_not_a_change():
     a = mk("02:00:00:00:00:01", "Home", vendor=("0050f201", "00e04c02"))
     a["history"] = [{"hash": "old", "data": {**a["fp"], "vendor_elements": ["0050f201", "00e04c02", "00e04c05"]}, "first_seen": 1}]
     assert analyse([a], EMPTY)[0]["level"] == "none"
-    o1, _ = scanner.from_elements(bssid="02:00:00:00:00:01", ies=ie(221, bytes.fromhex("00e04c0200")) + ie(221, bytes.fromhex("0050f20400")))
+    o1, _ = scanner.from_elements(
+        bssid="02:00:00:00:00:01", ies=ie(221, bytes.fromhex("00e04c0200")) + ie(221, bytes.fromhex("0050f20400"))
+    )
     assert _["vendor_elements"] == ["0050f2", "00e04c"] and _["wps"] is True

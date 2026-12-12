@@ -1,4 +1,5 @@
 """Retention, governed purge, forget, and data minimisation for live scans. Identities are fictional."""
+
 import json
 import time
 import re
@@ -35,7 +36,17 @@ def counts(st):
 def test_records_stay_append_only_outside_a_purge(tmp_path, monkeypatch):
     st = Store(tmp_path / "db.sqlite3")
     st.add_group({"ssid": "LAB", "complete": False, "operator": "t", "source": "t", "effective_at": 1})
-    st.add_profile({"ssid": "LAB", "bssid": "02:00:00:00:00:01", "operator": "t", "source": "t", "effective_at": 1, "security": "RSN:000fac04:000fac04:000fac02", "pmf": "disabled"})
+    st.add_profile(
+        {
+            "ssid": "LAB",
+            "bssid": "02:00:00:00:00:01",
+            "operator": "t",
+            "source": "t",
+            "effective_at": 1,
+            "security": "RSN:000fac04:000fac04:000fac02",
+            "pmf": "disabled",
+        }
+    )
     scan_at(st, monkeypatch, 1_700_000_000, [ap("02:00:00:00:00:01", "LAB")])
     st.purge(100_000)  # deletes nothing (cutoff far in the past) but records a tombstone row
     with st.db() as c:
@@ -55,7 +66,7 @@ def test_retention_deletes_only_expired_scan_data(tmp_path, monkeypatch):
     scan_at(st, monkeypatch, new, [ap("02:00:00:00:00:01", "LAB")])
     before = counts(st)
     r = st.purge(at=new + 60)
-    assert r["deleted"] == {"sightings": 4, "scans": 1, "fingerprints": 1, "acknowledgements": 1, "runs": 0}
+    assert r["deleted"] == {"sightings": 4, "scans": 1, "fingerprints": 1, "acknowledgements": 1, "alerts": 0, "runs": 0}
     after = counts(st)
     assert after["scans"] == before["scans"] - 1 and after["sightings"] == 2 and after["acks"] == 0
     assert [a["bssid"] for a in st.access_points()] == ["02:00:00:00:00:01"], "the address seen recently keeps its fingerprint"
@@ -78,7 +89,17 @@ def test_live_scan_runs_keep_only_protected_networks_and_expire(tmp_path, monkey
 def test_runs_with_review_candidates_are_never_purged(tmp_path, monkeypatch):
     st = Store(tmp_path / "db.sqlite3")
     st.add_group({"ssid": "FIRASA-DEMO", "complete": False, "operator": "t", "source": "t", "effective_at": 1})
-    st.add_profile({"ssid": "FIRASA-DEMO", "bssid": "02:00:00:00:00:01", "operator": "t", "source": "t", "effective_at": 1, "security": "open", "pmf": "disabled"})
+    st.add_profile(
+        {
+            "ssid": "FIRASA-DEMO",
+            "bssid": "02:00:00:00:00:01",
+            "operator": "t",
+            "source": "t",
+            "effective_at": 1,
+            "security": "open",
+            "pmf": "disabled",
+        }
+    )
     scan_at(st, monkeypatch, 1_700_000_000, [ap("02:00:00:00:00:01", "FIRASA-DEMO")])
     assert st.candidates(), "a protected AP with changed security creates a review candidate"
     r = st.purge(at=1_700_000_000 + 365 * DAY)
@@ -90,7 +111,7 @@ def test_forget_removes_one_access_point_and_logs_no_address(tmp_path, monkeypat
     scan_at(st, monkeypatch, 1_700_000_000, [ap("02:00:00:00:00:01", "LAB"), ap("02:00:00:00:00:02", "LAB")])
     st.acknowledge("02:00:00:00:00:02", "neighbour", "next door")
     r = st.forget("02:00:00:00:00:02")
-    assert r["deleted"] == {"sightings": 2, "fingerprints": 1, "acknowledgements": 1}
+    assert r["deleted"] == {"sightings": 2, "fingerprints": 1, "acknowledgements": 1, "alerts": 0}
     assert [a["bssid"] for a in st.access_points()] == ["02:00:00:00:00:01"]
     assert "02:00:00:00:00:02" not in json.dumps(st.purges())
     with pytest.raises(Exception, match="not seen"):

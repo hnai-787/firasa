@@ -394,14 +394,27 @@ def backend_status():
             finally:
                 w.close()
             if not ads:
-                return {"available": False, "backend": "windows-wlanapi", "adapters": [], "reason": "No Wi-Fi adapter found. Connect an adapter and refresh."}
-            return {"available": True, "backend": "windows-wlanapi", "adapters": [{k: v for k, v in a.items() if not k.startswith("_")} for a in ads]}
+                return {
+                    "available": False,
+                    "backend": "windows-wlanapi",
+                    "adapters": [],
+                    "reason": "No Wi-Fi adapter found. Connect an adapter and refresh.",
+                }
+            return {
+                "available": True,
+                "backend": "windows-wlanapi",
+                "adapters": [{k: v for k, v in a.items() if not k.startswith("_")} for a in ads],
+            }
         except ScanUnavailable as e:
             return {"available": False, "backend": "windows-wlanapi", "adapters": [], "reason": str(e)}
         except OSError as e:
             return {"available": False, "backend": "windows-wlanapi", "adapters": [], "reason": f"The Windows WLAN service failed: {e}"}
     if system == "Linux" and shutil.which("nmcli"):
-        return {"available": True, "backend": "nmcli", "adapters": [{"id": "default", "label": "NetworkManager default adapter", "state": "unknown"}]}
+        return {
+            "available": True,
+            "backend": "nmcli",
+            "adapters": [{"id": "default", "label": "NetworkManager default adapter", "state": "unknown"}],
+        }
     return {
         "available": False,
         "backend": None,

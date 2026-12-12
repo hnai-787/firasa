@@ -22,7 +22,7 @@ A file handoff adapter can feed exactly the same import function. There is no se
 - **Decoder choice:** previous research preferred TShark, but this execution environment does not contain it. A narrow bounded offline reader was implemented to make the release executable now. This is a deliberate deviation, not a claim that a new parser is superior. Prefer a mature dissector for expanded format support after a cross-check against real lab captures.
 - **No ML:** no representative labeled dataset or evidence that a trained model solves the authorization problem. Deterministic policy is testable and auditable.
 - **No graph database:** SSID groups and logical AP identities are simple relational records. BSSID is a claimed logical identity; physical radios and Multiple BSSID/MLD relationships are not modelled.
-- **No custom capture driver:** native adapter control was not implemented. Kismet is a candidate external provider, not an integrated feature in this release.
+- **No custom capture driver:** native adapter control was not implemented. Kismet can be the external capture provider: its `.kismet` logs are imported offline (packets table only, decoded by the same 802.11 parser). FiRasa does not control or talk to a running Kismet server.
 
 ## Inputs and limits
 

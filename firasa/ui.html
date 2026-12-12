@@ -46,7 +46,9 @@
         <label class="sweeps">Scan length<select id="sweeps"><option value="1">Quick · about 5 s</option><option value="3" selected>Standard · about 14 s</option><option value="5">Thorough · about 23 s</option></select></label>
         <div class="scan-go">
           <button class="primary big-btn" id="scanBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9a15 15 0 0 1 20 0M5.5 12.5a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0"/><circle cx="12" cy="19.5" r="1.2"/></svg><span id="scanBtnText">Scan now</span></button>
-          <label class="switch"><input type="checkbox" id="auto"><span class="track" aria-hidden="true"></span>Rescan every minute</label>
+          <div class="autoscan"><label class="switch"><input type="checkbox" id="auto" aria-describedby="autoStatus"><span class="track" aria-hidden="true"></span>Scan in the background every</label>
+            <select id="autoEvery" aria-label="Background scan interval"><option value="1">1 min</option><option value="5" selected>5 min</option><option value="15">15 min</option><option value="30">30 min</option><option value="60">60 min</option></select>
+            <span class="muted small" id="autoStatus">Off. Background scans keep running while FiRasa is open, even with this page closed.</span></div>
         </div>
         <div class="progress" id="scanProgress" hidden><span></span></div>
       </div>
@@ -64,6 +66,7 @@
         <h1 id="h-twins">Potential evil twins</h1>
         <p class="lede">Access points that share or imitate a network name but do not look alike. Suspicious means a strong sign; inconclusive means worth a look. Neither is proof, so open “What should I do?” on each flagged access point.</p>
       </div><button class="ghost" type="button" id="twinScan">Scan again</button></div>
+      <section class="alerts" id="alerts" hidden aria-labelledby="h-alerts"></section>
       <div id="twins"></div>
     </section>
 
@@ -87,11 +90,11 @@
         <div class="import">
           <div>
             <label class="drop" id="drop">
-              <input id="file" type="file" accept=".pcap,.pcapng,.json" aria-describedby="fileHint">
+              <input id="file" type="file" accept=".pcap,.pcapng,.json,.kismet" aria-describedby="fileHint">
               <span class="big" id="dropTitle">Drop a capture file here</span>
-              <span class="muted small" id="dropSub">or click to choose a .pcap, .pcapng or normalized .json file</span>
+              <span class="muted small" id="dropSub">or click to choose a .pcap, .pcapng, Kismet .kismet log, or normalized .json file</span>
             </label>
-            <p class="hint" id="fileHint">Up to 32 MiB, 100,000 packets and 20,000 AP observations. File-only evidence has unknown channel coverage, so missing APs are never treated as absent.</p>
+            <p class="hint" id="fileHint">Up to 32 MiB (JSON up to 4 MiB), 100,000 packets and 20,000 AP observations. Kismet logs need packet logging on. File-only evidence has unknown channel coverage, so missing APs are never treated as absent.</p>
           </div>
           <div>
             <fieldset class="radio-cards" id="provenance">

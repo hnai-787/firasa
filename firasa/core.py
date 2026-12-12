@@ -6,6 +6,9 @@ from .capture import InputError, mac, ssid, number
 from . import __version__
 
 POLICY = {'version':'1','window_seconds':30,'minimum_observations':2}
+DEFAULT_RETENTION_DAYS=90
+# Live-scan data that a retention purge may remove. Everything else (inventory, reviews, imported runs) is kept.
+PURGEABLE=('scans','fingerprints','sightings','runs')
 FIELDS=('security','pmf','protocol','channel','beacon_interval')
 class NotFound(InputError): pass
 
@@ -48,7 +51,6 @@ class Store:
             CREATE TRIGGER IF NOT EXISTS groups_no_update BEFORE UPDATE ON groups BEGIN SELECT RAISE(ABORT,'group records are append-only'); END;
             CREATE TRIGGER IF NOT EXISTS groups_no_delete BEFORE DELETE ON groups BEGIN SELECT RAISE(ABORT,'group records are append-only'); END;
             CREATE TRIGGER IF NOT EXISTS runs_no_update BEFORE UPDATE ON runs BEGIN SELECT RAISE(ABORT,'run records are append-only'); END;
-            CREATE TRIGGER IF NOT EXISTS runs_no_delete BEFORE DELETE ON runs BEGIN SELECT RAISE(ABORT,'run records are append-only'); END;
             CREATE TRIGGER IF NOT EXISTS reviews_no_update BEFORE UPDATE ON reviews BEGIN SELECT RAISE(ABORT,'review records are append-only'); END;
             CREATE TRIGGER IF NOT EXISTS reviews_no_delete BEFORE DELETE ON reviews BEGIN SELECT RAISE(ABORT,'review records are append-only'); END;
             CREATE TABLE IF NOT EXISTS scans(id INTEGER PRIMARY KEY, started REAL NOT NULL, finished REAL NOT NULL, backend TEXT NOT NULL, sweeps INTEGER NOT NULL, adapters TEXT NOT NULL, ap_count INTEGER NOT NULL, run_id INTEGER REFERENCES runs(id));
@@ -58,15 +60,25 @@ class Store:
             CREATE INDEX IF NOT EXISTS sighting_scan ON sightings(scan_id);
             CREATE INDEX IF NOT EXISTS sighting_fp ON sightings(fingerprint_id);
             CREATE TRIGGER IF NOT EXISTS scans_no_update BEFORE UPDATE ON scans BEGIN SELECT RAISE(ABORT,'scan records are append-only'); END;
-            CREATE TRIGGER IF NOT EXISTS scans_no_delete BEFORE DELETE ON scans BEGIN SELECT RAISE(ABORT,'scan records are append-only'); END;
             CREATE TRIGGER IF NOT EXISTS fingerprints_no_update BEFORE UPDATE ON fingerprints BEGIN SELECT RAISE(ABORT,'fingerprint records are append-only'); END;
-            CREATE TRIGGER IF NOT EXISTS fingerprints_no_delete BEFORE DELETE ON fingerprints BEGIN SELECT RAISE(ABORT,'fingerprint records are append-only'); END;
             CREATE TRIGGER IF NOT EXISTS sightings_no_update BEFORE UPDATE ON sightings BEGIN SELECT RAISE(ABORT,'sighting records are append-only'); END;
-            CREATE TRIGGER IF NOT EXISTS sightings_no_delete BEFORE DELETE ON sightings BEGIN SELECT RAISE(ABORT,'sighting records are append-only'); END;
             CREATE TABLE IF NOT EXISTS acks(id INTEGER PRIMARY KEY, bssid TEXT NOT NULL, ssid TEXT, hash TEXT NOT NULL, kind TEXT NOT NULL CHECK(kind IN ('neighbour','revoked')), note TEXT, recorded REAL NOT NULL);
             CREATE INDEX IF NOT EXISTS ack_bssid ON acks(bssid,id);
             CREATE TRIGGER IF NOT EXISTS acks_no_update BEFORE UPDATE ON acks BEGIN SELECT RAISE(ABORT,'acknowledgement records are append-only'); END;
+            CREATE TABLE IF NOT EXISTS purge_lock(id INTEGER PRIMARY KEY CHECK(id=1), reason TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS purges(id INTEGER PRIMARY KEY, recorded REAL NOT NULL, kind TEXT NOT NULL, cutoff REAL, counts TEXT NOT NULL);
+            CREATE TRIGGER IF NOT EXISTS purges_no_update BEFORE UPDATE ON purges BEGIN SELECT RAISE(ABORT,'purge records are append-only'); END;
+            CREATE TRIGGER IF NOT EXISTS purges_no_delete BEFORE DELETE ON purges BEGIN SELECT RAISE(ABORT,'purge records are append-only'); END;
+            CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT NOT NULL);
             ''')
+            labels={'runs':'run','scans':'scan','fingerprints':'fingerprint','sightings':'sighting'}
+            for t in PURGEABLE:
+                # Records stay append-only; deletion is possible only inside Store.purge/forget, which take the lock and log a tombstone.
+                sql=f"CREATE TRIGGER {t}_no_delete BEFORE DELETE ON {t} WHEN NOT EXISTS (SELECT 1 FROM purge_lock) BEGIN SELECT RAISE(ABORT,'{labels[t]} records are append-only'); END"
+                old=c.execute("SELECT sql FROM sqlite_master WHERE type='trigger' AND name=?",(t+'_no_delete',)).fetchone()
+                if old is None or old[0]!=sql:
+                    c.execute(f'DROP TRIGGER IF EXISTS {t}_no_delete');c.execute(sql)
+            c.execute('DELETE FROM purge_lock')  # a crash mid-purge must not leave deletes enabled
             cols={r[1] for r in c.execute('PRAGMA table_info(sightings)')}
             if 'tsf_offset_ms' not in cols:c.execute('ALTER TABLE sightings ADD COLUMN tsf_offset_ms REAL')
     @contextmanager
@@ -126,7 +138,9 @@ class Store:
         with self.db() as c:
             names={r[0] for r in c.execute('SELECT DISTINCT ssid FROM groups')}
         run_id=None
-        if any(o['ssid'] in names for o in clean):
+        # The assessment run keeps only protected-network observations: nearby networks outside the inventory are not part of the record.
+        clean=[o for o in clean if o['ssid'] in names]
+        if clean:
             stamps=[o['timestamp'] for o in clean]
             cap={'sha256':digest(clean),'name':'Live scan '+time.strftime('%Y-%m-%d %H:%M:%S',time.localtime(started)),'provenance':'live-scan',
                  'stats':{'packets':len(clean),'ignored':0,'errors':0,'unsupported':0,'coverage':'unknown','warnings':[],'observations':len(clean),'start':min(stamps),'end':max(stamps)},
@@ -135,7 +149,7 @@ class Store:
         with self.db() as c:
             c.execute('BEGIN IMMEDIATE')
             sid=c.execute('INSERT INTO scans(started,finished,backend,sweeps,adapters,ap_count,run_id) VALUES(?,?,?,?,?,?,?)',
-                          (started,finished,backend,sweeps,canonical(adapters),len({o['bssid'] for o in clean}),run_id)).lastrowid
+                          (started,finished,backend,sweeps,canonical(adapters),len({o['bssid'] for o in obs}),run_id)).lastrowid
             for o in obs:
                 sensor=o['sensor'].split(':',1)[1];tr=traits.get(o['packet'],traits.get((sensor,o['bssid']),{}))
                 fp=fingerprint(o,tr);h=fingerprint_hash(fp)
@@ -225,6 +239,55 @@ class Store:
             if not fps:raise NotFound('Access point not seen')
             recent=[dict(r) for r in c.execute('SELECT g.scan_id,g.seen,g.sensor,g.rssi,g.channel,g.band,f.hash FROM sightings g JOIN fingerprints f ON f.id=g.fingerprint_id WHERE f.bssid=? ORDER BY g.seen DESC LIMIT 60',(b,))]
         return {'bssid':b,'fingerprints':fps,'recent':recent}
+    # ------------------------------------------------------------ retention
+    def retention_days(self):
+        with self.db() as c:r=c.execute("SELECT value FROM settings WHERE key='retention_days'").fetchone()
+        return int(r[0]) if r else DEFAULT_RETENTION_DAYS
+    def set_retention_days(self,days):
+        if type(days) is not int or not 0<=days<=3650:raise InputError('Retention must be a whole number of days from 0 (keep forever) to 3650')
+        with self.db() as c:c.execute("INSERT INTO settings(key,value) VALUES('retention_days',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",(str(days),))
+        return days
+    def _purging(self,c,kind,cutoff,delete):
+        c.execute('BEGIN IMMEDIATE');c.execute("INSERT INTO purge_lock(id,reason) VALUES(1,?)",(kind,))
+        try:counts=delete()
+        finally:c.execute('DELETE FROM purge_lock')
+        c.execute('INSERT INTO purges(recorded,kind,cutoff,counts) VALUES(?,?,?,?)',(now(),kind,cutoff,canonical(counts)))
+        return counts
+    def purge(self,days=None,at=None):
+        """Delete live-scan data older than the retention period. Inventory, reviews and imported analyses are kept.
+
+        Live-scan runs are removed only when no change-review candidate refers to them."""
+        days=self.retention_days() if days is None else days
+        if type(days) is not int or days<0:raise InputError('Invalid retention')
+        if days==0:return {'retention_days':0,'deleted':{}}
+        cutoff=(now() if at is None else at)-days*86400
+        with self.db() as c:
+            def delete():
+                n={}
+                n['sightings']=c.execute('DELETE FROM sightings WHERE seen<?',(cutoff,)).rowcount
+                n['scans']=c.execute('DELETE FROM scans WHERE finished<? AND NOT EXISTS (SELECT 1 FROM sightings g WHERE g.scan_id=scans.id)',(cutoff,)).rowcount
+                n['fingerprints']=c.execute('DELETE FROM fingerprints WHERE NOT EXISTS (SELECT 1 FROM sightings g WHERE g.fingerprint_id=fingerprints.id)').rowcount
+                n['acknowledgements']=c.execute('DELETE FROM acks WHERE NOT EXISTS (SELECT 1 FROM fingerprints f WHERE f.bssid=acks.bssid)').rowcount
+                n['runs']=c.execute('''DELETE FROM runs WHERE provenance='live-scan' AND created<?
+                                       AND NOT EXISTS (SELECT 1 FROM candidates k WHERE k.run_id=runs.id) AND NOT EXISTS (SELECT 1 FROM scans s WHERE s.run_id=runs.id)''',(cutoff,)).rowcount
+                return n
+            counts=self._purging(c,'retention',cutoff,delete)
+        return {'retention_days':days,'cutoff':cutoff,'deleted':counts}
+    def forget(self,bssid):
+        """Remove every sighting, fingerprint and acknowledgement of one access point. The tombstone records counts, not the address."""
+        b=mac(bssid)
+        with self.db() as c:
+            def delete():
+                ids=[r[0] for r in c.execute('SELECT id FROM fingerprints WHERE bssid=?',(b,))]
+                if not ids:raise NotFound('Access point not seen')
+                q=','.join('?'*len(ids))
+                n={'sightings':c.execute(f'DELETE FROM sightings WHERE fingerprint_id IN ({q})',ids).rowcount,
+                   'fingerprints':c.execute(f'DELETE FROM fingerprints WHERE id IN ({q})',ids).rowcount,
+                   'acknowledgements':c.execute('DELETE FROM acks WHERE bssid=?',(b,)).rowcount}
+                return n
+            return {'deleted':self._purging(c,'forget',None,delete)}
+    def purges(self):
+        with self.db() as c:return [{**dict(r),'counts':json.loads(r['counts'])} for r in c.execute('SELECT * FROM purges ORDER BY id DESC LIMIT 50')]
     def runs(self):
         with self.db() as c:return [dict(r) for r in c.execute('SELECT id,sha,name,provenance,created,output_hash FROM runs ORDER BY id DESC LIMIT 200')]
     def run(self,rid):

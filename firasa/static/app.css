@@ -361,3 +361,6 @@ main.dark .empty{background:#101943;border-color:#26306a;color:#a9b8d6}main.dark
 /* Sticky header needs a vertical scroll container of its own. */
 .aptable{max-height:calc(100vh - 230px);overflow:auto}
 @media (max-width:760px){.aphead{display:none}.guide{margin:0 10px 10px}.guide-actions .ack input{min-width:0;width:100%}.aptable{max-height:none}}
+.retention{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-left:auto;font-size:13.5px}
+.retention input{width:5.5em;font:inherit;padding:5px 8px;border:1px solid var(--field);border-radius:var(--r-s)}
+button.danger-quiet{background:transparent;border:1px solid var(--bad);color:var(--bad);margin:6px 0 4px;padding:6px 10px}

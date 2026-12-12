@@ -1,10 +1,13 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 [project]
 name = "firasa"
 version = "0.1.0"
-description = "Local, evidence-based wireless AP identity assessment"
+description = "Spot the copy: local evil-twin access point scanner and evidence-based Wi-Fi identity assessment"
+license = "MIT"
+license-files = ["LICENSE"]
+readme = "README.md"
 requires-python = ">=3.11"
 dependencies = []
 [project.optional-dependencies]

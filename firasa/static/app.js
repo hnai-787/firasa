@@ -321,7 +321,14 @@ function renderTwins(){const box=$('twins');const r=S.scan;
 
 // ---------- Fingerprints page ----------
 S.aps=[];S.apSel=null;
-async function loadAps(){S.aps=await api('/api/aps');const arg=decodeURIComponent(location.hash.split('/')[1]||'');renderAps();if(arg)showAp(arg);else if(!S.apSel)$('apDetail').replaceChildren(h('p',{class:'muted'},'Select an access point to see its fingerprint history.'))}
+async function renderRetention(){const f=$('retention');let x;try{x=await api('/api/settings')}catch{return}
+  const inp=h('input',{type:'number',id:'retDays',min:0,max:3650,step:1,value:x.retention_days,'aria-describedby':'retHint'});
+  f.replaceChildren(h('label',{for:'retDays'},'Keep scan data for'),inp,h('span',{},'days'),h('button',{type:'submit',class:'quiet'},'Save'),
+    h('span',{class:'muted small',id:'retHint'},x.retention_days?'Older sightings are deleted daily.':'0 keeps everything.'));
+  f.onsubmit=e=>{e.preventDefault();const d=Number(inp.value);if(!Number.isInteger(d)||d<0||d>3650){toast('Enter a whole number of days from 0 to 3650.',true);inp.focus();return}
+    busy(e.submitter,async()=>{try{const r=await post('/api/settings',{retention_days:d});const n=Object.values(r.purge.deleted||{}).reduce((a,b)=>a+b,0);
+      toast(d?`Scan data is now kept for ${d} days.`+(n?` ${n} expired records deleted.`:''):'Scan data is now kept until you delete it.');await loadAps()}catch(err){toast(err.message,true)}})}}
+async function loadAps(){S.aps=await api('/api/aps');renderRetention();const arg=decodeURIComponent(location.hash.split('/')[1]||'');renderAps();if(arg)showAp(arg);else if(!S.apSel)$('apDetail').replaceChildren(h('p',{class:'muted'},'Select an access point to see its fingerprint history.'))}
 $('apFilter').oninput=debounce(()=>filterAps());
 function filterAps(){const q=$('apFilter').value.trim().toLowerCase();let n=0;for(const tr of document.querySelectorAll('#apTable tbody tr')){const ok=!q||tr.dataset.search.includes(q);tr.hidden=!ok;n+=ok}
   $('apCount').textContent=`${n} of ${S.aps.length} access points`}
@@ -336,9 +343,12 @@ async function showAp(bssid){S.apSel=bssid;renderAps();const box=$('apDetail');t
   const vers=d.fingerprints.map((f,i)=>{const prev=d.fingerprints[i-1]?.data;return h('div',{class:'fpver'},h('b',{},i===0?'First fingerprint':'Version '+(i+1)),' ',h('span',{class:'muted small'},'from ',when(f.first_seen),` · ${f.sightings} sightings`),
     h('dl',{},FPF.map(([k,l])=>{const v=Array.isArray(f.data[k])?f.data[k].join(' '):f.data[k];const pv=prev?(Array.isArray(prev[k])?prev[k].join(' '):prev[k]):v;return [h('dt',{},l),h('dd',{class:prev&&pv!==v?'changed':''},v==null||v===''?'—':String(v))]})))});
   box.replaceChildren(h('h2',{class:'mono',style:'font-size:16px;margin-bottom:4px'},d.bssid),h('p',{class:'muted small',style:'margin-bottom:14px'},d.fingerprints.length>1?`? The fingerprint changed ${d.fingerprints.length-1} time${d.fingerprints.length>2?'s':''}. Changed values are marked.`:'✓ The fingerprint has not changed.'),
-    ...vers,h('h3',{style:'margin-top:8px'},'Recent sightings'),h('ul',{class:'sightings'},d.recent.map(s=>h('li',{},when(s.seen,true),h('span',{},s.sensor),h('span',{},s.rssi==null?'—':s.rssi+' dBm'),h('span',{},s.channel?'ch '+s.channel:'')))))}
+    ...vers,h('button',{type:'button',class:'danger-quiet',onclick:e=>forgetAp(d.bssid,e.currentTarget)},'Forget this access point'),h('h3',{style:'margin-top:8px'},'Recent sightings'),h('ul',{class:'sightings'},d.recent.map(s=>h('li',{},when(s.seen,true),h('span',{},s.sensor),h('span',{},s.rssi==null?'—':s.rssi+' dBm'),h('span',{},s.channel?'ch '+s.channel:'')))))}
   catch(e){box.replaceChildren(h('p',{class:'muted'},e.message))}}
 
+async function forgetAp(bssid,btn){if(!confirm(`Delete every sighting and fingerprint of ${bssid}? This cannot be undone. Your inventory is not changed.`))return;
+  await busy(btn,async()=>{try{const r=await post('/api/aps/'+encodeURIComponent(bssid)+'/forget',{});toast(`Deleted ${r.deleted.sightings} sightings and ${r.deleted.fingerprints} fingerprints of ${bssid}.`);
+    S.apSel=null;S.scan=null;go('aps')}catch(e){toast(e.message,true)}})}
 // ---------- prefill the inventory from a scanned access point ----------
 S.prefill=null;
 function addToInventory(a){

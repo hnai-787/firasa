@@ -38,19 +38,17 @@ def test_compose_sets_memory_and_pid_limits():
     assert re.search(r'^\s+pids_limit:\s*128\s*$', COMPOSE, re.M)
 
 
-def test_favicon_is_same_origin_svg():
+def test_favicon_is_same_origin_svg(tmp_path):
     from fastapi.testclient import TestClient
     from firasa.core import Store
     from firasa.webapp import create_app
-    import tempfile
     assert '<link rel="icon" type="image/svg+xml" href="/favicon.svg">' in UI
-    with tempfile.TemporaryDirectory() as d:
-        c = TestClient(create_app(Store(Path(d) / 'db.sqlite3')), base_url='http://127.0.0.1:8765')
-        r = c.get('/favicon.svg')
-        assert r.status_code == 200 and r.headers['content-type'].startswith('image/svg+xml')
-        assert b'<script' not in r.content and b'href' not in r.content
-        csp = r.headers['content-security-policy']
-        assert "img-src 'self';" in csp and "default-src 'none'" in csp and 'data:' not in csp
+    c = TestClient(create_app(Store(tmp_path / 'db.sqlite3')), base_url='http://127.0.0.1:8765')
+    r = c.get('/favicon.svg')
+    assert r.status_code == 200 and r.headers['content-type'].startswith('image/svg+xml')
+    assert b'<script' not in r.content and b'href' not in r.content
+    csp = r.headers['content-security-policy']
+    assert "img-src 'self';" in csp and "default-src 'none'" in csp and 'data:' not in csp
 
 
 def test_review_regressions_stay_fixed():
@@ -62,22 +60,20 @@ def test_review_regressions_stay_fixed():
     assert "'/'+encodeURIComponent(arg)" in html, 'deep-link arguments must be encoded'
 
 
-def test_no_inline_script_or_style_and_strict_csp():
+def test_no_inline_script_or_style_and_strict_csp(tmp_path):
     assert '<script>' not in PAGE and '<style>' not in PAGE and ' style="' not in PAGE
     assert not re.search(r'\son[a-z]+=', PAGE), 'inline event handlers would be blocked by the CSP'
     assert "setAttribute(k,v===true?'':v)" in JS and "el.style.cssText=v" in JS, 'style values go through the CSSOM, which the CSP allows'
     from fastapi.testclient import TestClient
     from firasa.core import Store
     from firasa.webapp import create_app
-    import tempfile
-    with tempfile.TemporaryDirectory() as d:
-        c = TestClient(create_app(Store(Path(d) / 'db.sqlite3')), base_url='http://127.0.0.1:8765')
-        csp = c.get('/').headers['content-security-policy']
-        assert "script-src 'self';" in csp and "style-src 'self';" in csp and 'unsafe' not in csp
-        for name, kind in (('app.js', 'text/javascript'), ('app.css', 'text/css')):
-            r = c.get('/static/' + name)
-            assert r.status_code == 200 and r.headers['content-type'].startswith(kind)
-        assert c.get('/static/../webapp.py').status_code == 404 and c.get('/static/ui.html').status_code == 404
+    c = TestClient(create_app(Store(tmp_path / 'db.sqlite3')), base_url='http://127.0.0.1:8765')
+    csp = c.get('/').headers['content-security-policy']
+    assert "script-src 'self';" in csp and "style-src 'self';" in csp and 'unsafe' not in csp
+    for name, kind in (('app.js', 'text/javascript'), ('app.css', 'text/css')):
+        r = c.get('/static/' + name)
+        assert r.status_code == 200 and r.headers['content-type'].startswith(kind)
+    assert c.get('/static/../webapp.py').status_code == 404 and c.get('/static/ui.html').status_code == 404
 
 
 def test_one_verdict_vocabulary_and_guidance():

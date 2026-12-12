@@ -25,7 +25,11 @@ def main(argv=None):
         a=s.add_parser(cmd);a.add_argument('id',type=int)
         if cmd=='export':a.add_argument('--format',choices=['json','csv'],default='json');a.add_argument('--out',required=True)
     a=s.add_parser('watch',help='Analyze finalized authorized capture files in a local handoff directory');a.add_argument('directory');a.add_argument('--once',action='store_true');a.add_argument('--interval',type=float,default=3)
-    a=s.add_parser('serve');a.add_argument('--port',type=int,default=8765);a.add_argument('--host',choices=['127.0.0.1','0.0.0.0'],default='127.0.0.1',help='Use 0.0.0.0 only inside an isolated container with a loopback-only published port')
+    a=s.add_parser('purge',help='Delete live-scan data older than the retention period now');a.add_argument('--days',type=int,help='Override the stored retention period for this run')
+    a=s.add_parser('forget',help='Delete everything stored about one access point');a.add_argument('bssid')
+    a=s.add_parser('retention',help='Show or set how many days live-scan data is kept (0 = forever)');a.add_argument('--days',type=int)
+    a=s.add_parser('ack',help='Mark an access point as a known neighbour, or revoke that');a.add_argument('bssid');a.add_argument('--note');a.add_argument('--revoke',action='store_true')
+    a=s.add_parser('serve');a.add_argument('--retention-days',type=int,help='Set the retention period (default 90 days; 0 keeps data forever)');a.add_argument('--port',type=int,default=8765);a.add_argument('--host',choices=['127.0.0.1','0.0.0.0'],default='127.0.0.1',help='Use 0.0.0.0 only inside an isolated container with a loopback-only published port')
     a=s.add_parser('scan',help='Scan nearby access points through the OS Wi-Fi service and store their fingerprints');a.add_argument('--sweeps',type=int,default=3);a.add_argument('--adapter',action='append',help='Adapter id from scan-status (repeatable)')
     s.add_parser('scan-status',help='Show whether scanning is available and list Wi-Fi adapters')
     a=s.add_parser('demo',help='Seed a fresh database with explicitly synthetic examples')
@@ -62,9 +66,17 @@ def main(argv=None):
                     except (InputError,OSError) as e:print(f'{f.name}: {e}',file=sys.stderr);seen[f]=signature
                 if args.once:break
                 time.sleep(args.interval)
+        elif c=='purge':print_json(st.purge(args.days))
+        elif c=='forget':print_json(st.forget(args.bssid))
+        elif c=='retention':
+            if args.days is not None:st.set_retention_days(args.days)
+            print_json({'retention_days':st.retention_days()})
+        elif c=='ack':print_json(st.acknowledge(args.bssid,'revoked' if args.revoke else 'neighbour',args.note))
         elif c=='serve':
             import uvicorn
-            from .webapp import create_app
+            from .webapp import create_app,start_retention
+            if args.retention_days is not None:st.set_retention_days(args.retention_days)
+            start_retention(st)
             if args.host=='0.0.0.0':print('Warning: container bind requires loopback-only host port publishing; no remote authentication is provided.',file=sys.stderr)
             uvicorn.run(create_app(st),host=args.host,port=args.port,proxy_headers=False)
         elif c=='scan-status':

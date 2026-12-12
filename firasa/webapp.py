@@ -13,6 +13,21 @@ MAX_JSON_IMPORT=4*1024*1024  # parsed JSON costs ~25x its size in memory; captur
 # Validate the raw Host header, not the reconstructed request.url (which a non-'/' request-target can rewrite).
 LOCAL_HOST=re.compile(r'(?:127\.0\.0\.1|localhost|\[::1\])(?::[0-9]{1,5})?',re.IGNORECASE)
 
+def start_retention(store:Store,interval=86400):
+    """Purge expired live-scan data now and then once a day, on a daemon thread."""
+    log=logging.getLogger('firasa')
+    def run():
+        try:
+            r=store.purge()
+            if r['deleted']:log.info('Retention purge (%s days): %s',r['retention_days'],r['deleted'])
+        except Exception as e:log.error('Retention purge failed: %s',type(e).__name__)
+    stop=threading.Event()
+    def loop():
+        run()
+        while not stop.wait(interval):run()
+    threading.Thread(target=loop,name='firasa-retention',daemon=True).start()
+    return stop
+
 def create_app(store:Store):
     app=FastAPI(title='FiRasa',docs_url=None,redoc_url=None,openapi_url=None);token=secrets.token_urlsafe(32)
     # Checked once at startup: a structurally damaged database must not report healthy.
@@ -108,6 +123,14 @@ def create_app(store:Store):
     async def profile(request:Request):return {'profile_version':await run_in_threadpool(store.add_profile,await body(request))}
     @app.post('/api/candidates/{cid}/review')
     async def review(cid:int,request:Request):return {'approved_profile_id':await run_in_threadpool(store.review,cid,await body(request))}
+    @app.post('/api/aps/{bssid}/forget')
+    async def forget(bssid:str):return await run_in_threadpool(store.forget,bssid)
+    @app.get('/api/settings')
+    def settings():return {'retention_days':store.retention_days(),'purges':store.purges()[:5]}
+    @app.post('/api/settings')
+    async def set_settings(request:Request):
+        v=await body(request);days=store.set_retention_days(v.get('retention_days'))
+        return {'retention_days':days,'purge':await run_in_threadpool(store.purge)}
     @app.post('/api/aps/{bssid}/ack')
     async def ack(bssid:str,request:Request):
         v=await body(request)

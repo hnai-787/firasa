@@ -221,7 +221,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 var(--data);backgr
 
 @media (max-width:1000px){.findings{grid-template-columns:1fr}.runlist{position:static;max-height:260px}.import{grid-template-columns:1fr}}
 @media (max-width:760px){
-  .app{grid-template-columns:1fr}
+  .app{grid-template-columns:minmax(0,1fr)}.rail{min-width:0}.rail nav{min-width:0;max-width:100%}
   .rail{position:sticky;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;padding:10px 12px;gap:8px;z-index:5}
   .brand{padding:2px 4px;width:100%;display:flex;align-items:center;gap:10px}.brand .lockup,.brand span{display:none}.brand .mark{display:block;width:32px;height:auto}.brand b{display:block;font:600 17px/1 var(--display);color:#fff}.runlist{max-height:190px}
   .rail nav{flex-direction:row;overflow-x:auto;flex:1}.rail nav a{padding:7px 9px;white-space:nowrap;gap:6px;font-size:14px}
@@ -308,8 +308,8 @@ main.dark .ghost{background:transparent;border:1px solid #a8c2ff;color:#a8c2ff}
 .lens thead th{background:#16205a;color:#fff;font-weight:600}
 .lens tbody th{color:#a9b8d6;font-weight:500;white-space:nowrap}
 .lens td{font-family:var(--data);font-size:13px;color:#fff}
-.lens td.diff{background:#2a1838;color:#ffabc4;font-weight:700}
-.lens td.diff::before{content:"!";display:inline-block;margin-right:.4em}
+.lens td.lens-diff{background:#2a1838;color:#ffabc4;font-weight:700}
+.lens td.lens-diff::before{content:"!";display:inline-block;margin-right:.4em}
 .lens tbody tr:last-child th,.lens tbody tr:last-child td{border-bottom:0}
 .lens .colhead small{display:block;color:#a9b8d6;font-weight:400;font-family:var(--data);margin-top:2px}
 .lens-actions{display:flex;gap:8px;flex-wrap:wrap;padding:14px 22px;border-top:1px solid #26306a}
@@ -526,7 +526,7 @@ function route(){const [v,arg]=(location.hash.slice(1)||'').split('/');const vie
 function show(view){const changed=S.view!==view;S.view=view;for(const s of document.querySelectorAll('.view'))s.hidden=s.id!=='view-'+view;for(const a of document.querySelectorAll('.rail nav a')){if(a.dataset.view===view){a.setAttribute('aria-current','page');a.scrollIntoView({block:'nearest',inline:'nearest'})}else a.removeAttribute('aria-current')}
   $('main').classList.toggle('dark',view==='twins');const load={scan:loadScan,twins:loadTwins,aps:loadAps,evidence:loadRuns,findings:loadFindings,inventory:loadInventory,review:loadCandidates}[view];load().catch(e=>toast(e.message,true));if(changed)$('main').focus({preventScroll:true})}
 window.addEventListener('hashchange',route);
-const go=(view,arg)=>{const h='#'+view+(arg!=null?'/'+arg:'');if(location.hash===h)route();else location.hash=h};
+const go=(view,arg)=>{const h='#'+view+(arg!=null?'/'+encodeURIComponent(arg):'');if(location.hash===h)route();else location.hash=h};
 
 // ---------- runs ----------
 async function summary(id){if(!S.summaries.has(id)){const r=await api('/api/runs/'+id);S.summaries.set(id,r)}return S.summaries.get(id)}
@@ -738,18 +738,18 @@ const ROWS=[['Security',a=>secInfo(a.fp).text,1],['Mgmt-frame protection',a=>a.f
   ['Band and channel',a=>(a.bands||[]).join(', ')+(a.channels?.length?' · ch '+a.channels.join(', '):''),0],['Signal',a=>a.rssi==null?'—':a.rssi+' dBm',0],['Inventory',a=>a.inventory,0],['First seen',a=>a.first_seen?ago(a.first_seen):'—',0]];
 function renderTwins(){const box=$('twins');box.replaceChildren();const r=S.scan;
   if(!r?.scan){box.append(h('div',{class:'empty'},h('b',{},'No scan yet'),'Run a scan from the Scan page first.'));return}
-  const nets=r.networks.filter(n=>n.level!=='none');const focus=(location.hash.split('/')[1]||'');
+  const nets=r.networks.filter(n=>n.level!=='none');const focus=decodeURIComponent(location.hash.split('/')[1]||'');
   if(!nets.length){box.append(h('div',{class:'empty'},h('b',{},'✓ No evil-twin signs'),'None of the ',String(r.counts.networks),' network names in the scan from ',when(r.scan.finished,true),' shows signs of an evil twin.'));return}
   for(const n of nets){const ref=n.aps.find(a=>a.inventory==='approved')||[...n.aps].sort((x,y)=>(y.scans_seen||0)-(x.scans_seen||0))[0];
     const card=h('article',{class:'twin',id:'twin-'+encodeURIComponent(n.ssid)},
       h('div',{class:'twin-head'},h('h2',{},n.ssid),h('span',{class:'twin-level '+n.level},LEVEL[n.level].mark+' '+LEVEL[n.level].word),h('span',{class:'muted small'},`${n.aps.length} access points · compared with ${ref.bssid}`+(ref.inventory==='approved'?' (approved)':' (seen longest)'))),
       h('ul',{class:'signs'},n.signs.map(s=>h('li',{},mark(s.level),h('span',{},s.text)))));
     const thead=h('thead',{},h('tr',{},h('th',{scope:'col'},'Field'),n.aps.map(a=>h('th',{scope:'col',class:'colhead'},a.bssid,h('small',{},a===ref?'Reference':(a.flag!=='none'?LEVEL[a.flag].mark+' flagged':''))))));
-    const tbody=h('tbody',{},ROWS.map(([label,fn,cmp])=>h('tr',{},h('th',{scope:'row'},label),n.aps.map(a=>{const v=fn(a);return h('td',{class:cmp&&a!==ref&&v!==fn(ref)?'diff':''},v)}))));
+    const tbody=h('tbody',{},ROWS.map(([label,fn,cmp])=>h('tr',{},h('th',{scope:'row'},label),n.aps.map(a=>{const v=fn(a);return h('td',{class:cmp&&a!==ref&&v!==fn(ref)?'lens-diff':''},v)}))));
     card.append(h('div',{class:'lens-wrap'},h('table',{class:'lens'},thead,tbody)),
       h('div',{class:'lens-actions'},n.aps.filter(a=>a.inventory!=='approved').map(a=>h('button',{type:'button',onclick:()=>addToInventory(a)},'Add '+a.bssid+' to inventory')),n.aps.map(a=>h('button',{type:'button',onclick:()=>go('aps',a.bssid)},'Fingerprint of '+a.bssid))));
     box.append(card)}
-  if(focus){const el=document.getElementById('twin-'+focus);if(el)el.scrollIntoView({block:'start'})}}
+  if(focus){const el=document.getElementById('twin-'+encodeURIComponent(focus));if(el)el.scrollIntoView({block:'start'})}}
 
 // ---------- Fingerprints page ----------
 S.aps=[];S.apSel=null;
@@ -775,9 +775,9 @@ S.prefill=null;
 function addToInventory(a){S.prefill=a;go('inventory')}
 const _loadInventory=loadInventory;
 loadInventory=async function(){await _loadInventory();const a=S.prefill;if(!a)return;
-  if(!S.inventory.groups.some(g=>g.ssid===a.ssid)){seg(false);buildFields($('groupFields'),'g_',GROUP,{ssid:a.ssid,effective_at:Date.now()});toast(`Register ${a.ssid} as a protected network first. The access point form follows.`);return}
+  if(!S.inventory.groups.some(g=>g.ssid===a.ssid)){seg(false);buildFields($('groupFields'),'g_',GROUP,{ssid:a.ssid,effective_at:Date.now()/1000});toast(`Step 1 of 2: register ${a.ssid} as a protected network. The access point form follows.`);$('groupForm').scrollIntoView({block:'start'});return}
   S.prefill=null;seg(true);const fp=a.fp;
-  buildFields($('profileFields'),'p_',PROFILE,{ssid:a.ssid,bssid:a.bssid,security:fp.security&&fp.security!=='legacy-or-unknown'?fp.security:'',pmf:fp.pmf||'',protocol:fp.protocol||'',channel:a.channels?.[0]??'',beacon_interval:fp.beacon_interval??'',effective_at:Date.now()});
+  buildFields($('profileFields'),'p_',PROFILE,{ssid:a.ssid,bssid:a.bssid,security:fp.security&&fp.security!=='legacy-or-unknown'?fp.security:'',pmf:fp.pmf||'',protocol:fp.protocol||'',channel:a.channels?.[0]??'',beacon_interval:fp.beacon_interval??'',effective_at:Date.now()/1000});
   toast('Prefilled from the scan. Confirm it against an independent record, add that record as the source, then save.');$('profileForm').scrollIntoView({block:'start'})};
 
 // ---------- health ----------

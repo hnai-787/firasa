@@ -48,3 +48,12 @@ def test_favicon_is_same_origin_svg():
         assert b'<script' not in r.content and b'href' not in r.content
         csp = r.headers['content-security-policy']
         assert "img-src 'self';" in csp and "default-src 'none'" in csp and 'data:' not in csp
+
+
+def test_review_regressions_stay_fixed():
+    """Bugs found by the stakeholder UI reviews (2026-12-12)."""
+    html = (Path(__file__).resolve().parents[1] / 'firasa' / 'ui.html').read_text(encoding='utf-8')
+    assert 'effective_at:Date.now()}' not in html, 'prefill must pass seconds, not milliseconds'
+    assert 'td.diff' not in html and "'lens-diff'" in html, 'twin table must not reuse the findings .diff grid class'
+    assert '.app{grid-template-columns:minmax(0,1fr)}' in html, 'mobile grid track must be allowed to shrink'
+    assert "'/'+encodeURIComponent(arg)" in html, 'deep-link arguments must be encoded'

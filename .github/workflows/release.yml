@@ -1,0 +1,109 @@
+name: Release
+
+# Push a version tag that matches firasa/__init__.py (for example `git tag v0.1.0 && git push origin v0.1.0`).
+# Run it by hand (workflow_dispatch) to build and test the files without publishing a release.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    uses: ./.github/workflows/ci.yml
+
+  windows:
+    needs: tests
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --require-hashes -r packaging/requirements-app-windows.lock
+      - run: python -m PyInstaller --noconfirm --clean packaging/firasa.spec
+      - run: python packaging/make_release.py windows-zip dist release
+      - name: Self-test the zip as a user gets it
+        run: |
+          Expand-Archive release\FiRasa-*-windows-x64.zip "$env:RUNNER_TEMP\unzipped"
+          & "$env:RUNNER_TEMP\unzipped\FiRasa\FiRasa.exe" --data-dir "$env:RUNNER_TEMP\selftest" --check
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows
+          path: release/*
+          if-no-files-found: error
+
+  linux:
+    needs: tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build the AppImage on Debian 11 (glibc 2.31) for wide compatibility
+        run: >
+          docker run --rm -v "$PWD:/src" -w /src
+          python:3.12-slim-bullseye@sha256:411fa4dcfdce7e7a3057c45662beba9dcd4fa36b2e50a2bfcd6c9333e59bf0db
+          sh packaging/build_appimage.sh release
+      - name: Self-test on the runner and on other distributions
+        run: |
+          sudo chown -R "$(id -u):$(id -g)" release
+          app="$(ls release/FiRasa-*-x86_64.AppImage)"
+          chmod +x "$app"
+          APPIMAGE_EXTRACT_AND_RUN=1 "./$app" --data-dir "$RUNNER_TEMP/selftest" --check
+          for img in ubuntu:20.04 debian:12 fedora:43; do
+            docker run --rm --user 1000:1000 -e HOME=/tmp -e APPIMAGE_EXTRACT_AND_RUN=1 -v "$PWD/release:/r:ro" "$img" \
+              sh -c 'cp /r/FiRasa-*-x86_64.AppImage /tmp/a && chmod +x /tmp/a && /tmp/a --check'
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux
+          path: release/*
+          if-no-files-found: error
+
+  python:
+    needs: tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --require-hashes -r packaging/requirements-release.lock
+      - run: python -m build --no-isolation --outdir release
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: python
+          path: release/*
+          if-no-files-found: error
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, linux, python]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write # create the GitHub Release
+      id-token: write # sign the build provenance
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Tag must match the version in the code
+        run: |
+          code="v$(sed -n 's/^__version__ = "\(.*\)"/\1/p' firasa/__init__.py)"
+          [ "$code" = "$GITHUB_REF_NAME" ] || { echo "Tag $GITHUB_REF_NAME does not match code version $code"; exit 1; }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: release
+          merge-multiple: true
+      - run: python3 packaging/make_release.py checksums release
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: release/*
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "$GITHUB_REF_NAME" release/*
+          --title "FiRasa $GITHUB_REF_NAME"
+          --notes-file packaging/RELEASE_NOTES.md

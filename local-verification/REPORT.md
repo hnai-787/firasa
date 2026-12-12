@@ -404,3 +404,42 @@ Commits adfeef4 (detection and hardening), efcb970 (guided UI, vocabulary, stric
 - A side-by-side benchmark against Kismet in monitor mode, and an independent lab run of `docs/LAB_TEST_PROTOCOL.md`.
 - Hardware tests of CLONED_ADDRESS (needs a device that can clone a BSSID) and of an open copy on separate hardware; these signs are covered only by fictional tests.
 - The root cause of the lost runs in D6 (the integrity check detects it; the cause was not reproduced).
+
+## 14. Portable builds and release workflow (2026-12-13)
+
+**Added**
+- `firasa/launcher.py` (`firasa-app`, and the packaged `FiRasa` program):
+  - With no command, it starts the server, opens the browser and stops when its window closes. If FiRasa is already running, it opens that instead; if the port is taken by something else, it picks a free one.
+  - With a command, it runs the normal command line against the same database.
+  - Data goes in `%LOCALAPPDATA%\FiRasa` or `~/.local/share/firasa`; with `--portable` or a `portable.txt` marker, in a `FiRasa-data` folder beside the app.
+  - `--check` is a self-test that fetches the page, assets and API.
+- PyInstaller folder build (`packaging/firasa.spec`) with an app icon and Windows version details. It is a console app, because the console window is the stop control.
+- `packaging/make_release.py` builds the zip with fixed timestamps, the AppDir and the checksums, and fetches build tools only if they match their pinned SHA-256.
+- `packaging/build_appimage.sh` builds in Debian 11 (glibc 2.31), using appimagetool 1.9.1 and type2-runtime 20251108, both pinned by SHA-256.
+- Hash locks for the app build on Windows and Linux and for the release tools. `pip-audit` found no known vulnerabilities in any of them.
+- `.github/workflows/release.yml` runs on a version tag:
+  - full CI;
+  - Windows zip and AppImage, each self-tested;
+  - wheel and sdist;
+  - checksums and build provenance attestation;
+  - the GitHub Release itself.
+  Actions are pinned to commit SHAs. CI also builds the Windows app on every push. Both workflows pass actionlint 1.7.7. Neither has run on GitHub: there is no remote.
+- The scanner gives system tools the original `LD_LIBRARY_PATH` when running from a bundle.
+
+**Results** (executed here)
+- Windows zip (~16 MB), built from a fresh venv with only the hash lock:
+  - extracted like a user would, it passes the self-test;
+  - portable mode wrote data beside the app;
+  - the exe shows its product and version details;
+  - all 7 pages load from the packaged app with no console errors;
+  - one real scan through the exe found 4 access points (counts only).
+- AppImage (~15.6 MB) passes the self-test as a non-root user on Ubuntu 20.04, Ubuntu 24.04, Debian 12 and Fedora 43, each in Docker without FUSE, so run through extract-and-run.
+  - With NetworkManager installed, `nmcli` ran from inside the bundle. The scan was refused cleanly because no NetworkManager service runs in a container.
+- Wheel: `pipx install "...whl[web]"` gives working `firasa-app` and `firasa` commands; the wheel includes the UI files and the licence.
+- Host suite: 115 passed.
+
+**Not verified**
+- AppImage scanning on a real Linux machine with Wi-Fi.
+- Mounting the AppImage through FUSE on a desktop.
+- SmartScreen behaviour for a downloaded, unsigned zip.
+- A real run of the release workflow on GitHub.

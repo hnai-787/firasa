@@ -1,0 +1,7 @@
+# Input for the app build locks (requirements-app-windows.lock, requirements-app-linux.lock).
+# Runtime pins match requirements-docker.txt; PyInstaller only builds the bundle and is not shipped as a library.
+fastapi==0.166.0
+starlette==1.10.0
+uvicorn==0.48.0
+pyinstaller==6.22.3
+pyinstaller-hooks-contrib==2026.11

@@ -7,9 +7,11 @@ never uses monitor mode, never joins networks, and never records client devices.
 
 import hashlib
 import json
+import os
 import platform
 import shutil
 import subprocess
+import sys
 import time
 
 from .capture import InputError, mac, rsn
@@ -429,6 +431,22 @@ def check_sweeps(sweeps):
     return sweeps
 
 
+def system_env(env=None):
+    """Environment for running system tools from a bundled app.
+
+    PyInstaller points LD_LIBRARY_PATH at its bundled libraries; a system program such as nmcli must get the
+    original value back, or it may load the bundle's copies of shared libraries instead of the system's.
+    """
+    env = dict(os.environ if env is None else env)
+    if getattr(sys, "frozen", False) and "LD_LIBRARY_PATH" in env:
+        orig = env.pop("LD_LIBRARY_PATH_ORIG", None)
+        if orig:
+            env["LD_LIBRARY_PATH"] = orig
+        else:
+            del env["LD_LIBRARY_PATH"]
+    return env
+
+
 def _nmcli_once():
     try:
         res = subprocess.run(
@@ -437,6 +455,7 @@ def _nmcli_once():
             text=True,
             timeout=30,
             check=False,
+            env=system_env(),
         )
     except subprocess.TimeoutExpired as e:
         raise ScanUnavailable("NetworkManager did not finish the scan within 30 seconds.") from e

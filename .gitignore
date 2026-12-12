@@ -3,6 +3,10 @@ __pycache__/
 .venv/
 *.egg-info/
 workspace/
+/build/
+/dist/
+/release/
+FiRasa-data/
 *.sqlite3*
 *.pcap
 *.pcapng

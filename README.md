@@ -22,7 +22,19 @@ It is a defensive, listen-only tool. It asks your computer's own Wi-Fi service f
 - **Offline analysis.** Import authorized captures (`.pcap`, `.pcapng`, Kismet `.kismet` logs, normalized JSON) for an evidence trail with change review.
 - **Privacy by default.** Names and addresses of nearby networks are personal data. FiRasa keeps them only on your computer, deletes them after 90 days (you can change this), and can forget one access point on request. See [PRIVACY.md](PRIVACY.md).
 
-## Quick start
+## Download
+
+Ready-made builds are on the project's GitHub Releases page. No Python needed:
+
+| File | For | How to start |
+|---|---|---|
+| `FiRasa-VERSION-windows-x64.zip` | Windows 10/11, 64-bit | Unzip, open the `FiRasa` folder, double-click `FiRasa.exe` |
+| `FiRasa-VERSION-x86_64.AppImage` | Linux x86-64 (Ubuntu 20.04+, Debian 11+, Fedora; glibc 2.31 or newer) | `chmod +x FiRasa-*.AppImage`, then run it |
+| `firasa-VERSION-py3-none-any.whl` | Python 3.11+ anywhere | `pipx install "./firasa-VERSION-py3-none-any.whl[web]"`, then `firasa-app` |
+
+Both apps are portable: nothing is installed. FiRasa opens in your browser, and a small window stays open while it runs; close it to stop. Data is kept in `%LOCALAPPDATA%\FiRasa` (Windows) or `~/.local/share/firasa` (Linux). Put an empty `portable.txt` beside the app, or start it with `--portable`, to keep data in a `FiRasa-data` folder beside it instead. The same program is also the command line (`FiRasa.exe scan --sweeps 3`). Check downloads against `SHA256SUMS.txt`. The Windows build is not code-signed, so SmartScreen may ask you to confirm the first launch.
+
+## Quick start from source
 
 Requires Python 3.11 or newer, on Windows (Native Wi-Fi) or on Linux with NetworkManager. Run it on the computer whose Wi-Fi adapter should scan.
 
@@ -62,6 +74,8 @@ python -m pytest -q
 ruff check . && ruff format --check .
 npx prettier@3 --check firasa/static/
 ```
+
+To publish a release, set the version in `firasa/__init__.py`, commit, then push a matching tag (`git tag v0.1.0 && git push origin v0.1.0`). The release workflow (`.github/workflows/release.yml`) runs the full CI, builds the Windows zip on Windows and the AppImage in a Debian 11 container (PyInstaller cannot cross-compile), self-tests both (the AppImage on Ubuntu, Debian and Fedora), builds the wheel and sdist, and publishes them with `SHA256SUMS.txt` and signed build provenance. Every build tool is installed from hash-locked files in `packaging/`, and the AppImage tools are pinned by checksum. To build locally, see the comments in `packaging/firasa.spec` and `packaging/build_appimage.sh`.
 
 CI (`.github/workflows/ci.yml`) runs lint, the tests on Ubuntu and Windows with Python 3.11 and 3.13, `pip-audit` on the hash-locked dependencies, and the container tests.
 

@@ -23,7 +23,8 @@ def client(tmp_path, demo=False):
 def test_d1_ui_served_as_utf8_independent_of_locale(tmp_path):
     # D1: ui.html was read with the platform default encoding (cp1252 on Windows) -> mojibake.
     page = client(tmp_path).get("/")
-    expected = files("firasa").joinpath("ui.html").read_bytes().decode("utf-8")
+    # Git may check ui.html out with CRLF on Windows; the server serves it with LF line endings.
+    expected = files("firasa").joinpath("ui.html").read_bytes().decode("utf-8").replace("\r\n", "\n")
     token = page.text.split('name="firasa-token" content="', 1)[1].split('"', 1)[0]
     assert page.text == expected.replace("__LOCAL_TOKEN__", token)
     assert "FiRasa · Evil-twin scanner" in page.text and "Â" not in page.text

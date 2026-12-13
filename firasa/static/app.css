@@ -1186,7 +1186,7 @@ pre {
 /* Scan page: light, open, signal-first */
 .scanbar {
   display: grid;
-  grid-template-columns: minmax(0, 1.4fr) auto auto;
+  grid-template-columns: minmax(240px, 1fr) auto minmax(260px, 1.2fr);
   gap: 18px 24px;
   align-items: end;
   background: var(--sheet);
@@ -1215,8 +1215,9 @@ pre {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  max-width: 100%;
   border: 1px solid var(--field);
-  border-radius: 99px;
+  border-radius: 12px;
   padding: 7px 12px;
   font-size: 13.5px;
   cursor: pointer;
@@ -1231,9 +1232,14 @@ pre {
   margin: 0;
   accent-color: var(--accent);
 }
+.chip span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .chip .st {
   font-size: 12px;
   color: var(--muted);
+  white-space: nowrap;
 }
 .sweeps {
   display: flex;
@@ -1251,6 +1257,7 @@ pre {
   color: var(--ink);
 }
 .scan-go {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -1695,9 +1702,27 @@ main.dark .empty b {
 /* Fingerprints page: dense data library */
 .aps-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: 18px;
   align-items: start;
+}
+/* The page column is capped in width, so judge by the table's own space, not the window. */
+#apTable {
+  container-type: inline-size;
+}
+@container (max-width: 1080px) {
+  .aptable .lib th:nth-child(n + 7),
+  .aptable .lib td:nth-child(n + 7) {
+    display: none;
+  }
+}
+@container (max-width: 760px) {
+  .aptable .lib th:nth-child(1),
+  .aptable .lib td:nth-child(1),
+  .aptable .lib th:nth-child(5),
+  .aptable .lib td:nth-child(5) {
+    display: none;
+  }
 }
 .lib {
   border-collapse: separate;
@@ -1715,6 +1740,10 @@ main.dark .empty b {
   border-bottom: 1px solid var(--rule-soft);
   text-align: left;
   white-space: nowrap;
+}
+#apTable {
+  min-width: 0;
+  overflow-x: auto;
 }
 .lib thead th {
   background: #f8f9fc;
@@ -1744,8 +1773,7 @@ main.dark .empty b {
   border: 1px solid var(--rule);
   border-radius: 12px;
   padding: 18px;
-  position: sticky;
-  top: 20px;
+  position: static;
   min-height: 120px;
 }
 .fpver {

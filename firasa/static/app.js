@@ -2211,6 +2211,10 @@ async function showAp(bssid) {
         ),
       ),
     );
+    // The history panel sits under the table, so bring it into view when it is off screen.
+    if (box.getBoundingClientRect().top > innerHeight - 80) {
+      box.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    }
   } catch (e) {
     box.replaceChildren(h('p', { class: 'muted' }, e.message));
   }
